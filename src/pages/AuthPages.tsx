@@ -1,0 +1,577 @@
+import React, { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { SeoHead } from '../components/SeoHead.tsx';
+import { useStore } from '../context/StoreContext.tsx';
+import type { Address, CartItem, UserProfile } from '../types/index.ts';
+import { validateEmail, validatePasswordStrength, validatePhone } from '../utils/commerce.ts';
+
+interface AuthApiResponse {
+  user?: UserProfile;
+  token?: string;
+  addresses?: Address[];
+  cart?: CartItem[];
+  wishlist?: string[];
+  error?: string;
+}
+
+export const SignInPage: React.FC = () => {
+  const { setAuthSession, showToast } = useStore();
+  const navigate = useNavigate();
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!identifier.trim() || !password) {
+      setError('Please enter your email or phone number and password.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/signin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ identifier, password, rememberMe }),
+      });
+      const data = (await res.json()) as AuthApiResponse;
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Unable to sign in.');
+        return;
+      }
+      setAuthSession({
+        user: data.user,
+        token: data.token ?? null,
+        addresses: data.addresses,
+        cart: data.cart,
+        wishlist: data.wishlist,
+      });
+      showToast(`Welcome back, ${data.user.fullName}.`, 'success');
+      navigate('/account');
+    } catch {
+      setError('Network error while signing in.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 sm:py-24">
+      <SeoHead title="Sign In" description="Sign in to your VÉLORA account." />
+      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">Client Access</p>
+      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Sign In</h1>
+      <p className="mt-2 text-sm text-[#444444]">
+        Access your saved wardrobe, orders, and concierge preferences.
+      </p>
+
+      {error && (
+        <div role="alert" className="mt-6 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <div>
+          <label htmlFor="signin-id" className="block text-xs font-medium text-[#444444]">
+            Email Address or Phone Number
+          </label>
+          <input
+            id="signin-id"
+            type="text"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="client@example.in or +91 98765 43210"
+            className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="signin-pw" className="block text-xs font-medium text-[#444444]">
+            Password
+          </label>
+          <div className="relative mt-1.5">
+            <input
+              id="signin-pw"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              className="w-full border border-black/20 px-4 py-3 pr-11 text-sm focus:border-[#111111] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444] hover:text-[#111111]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-xs">
+          <label className="flex items-center gap-2 text-[#444444]">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="accent-[#111111]"
+            />
+            Remember me
+          </label>
+          <Link to="/forgot-password" className="text-[#111111] underline underline-offset-4">
+            Forgot Password?
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+        >
+          {loading ? 'Signing In...' : 'Sign In'}
+        </button>
+      </form>
+
+      <p className="mt-8 border-t border-black/10 pt-6 text-center text-sm text-[#444444]">
+        New to VÉLORA?{' '}
+        <Link to="/signup" className="font-semibold text-[#111111] underline underline-offset-4">
+          Create an Account
+        </Link>
+      </p>
+    </div>
+  );
+};
+
+export const SignUpPage: React.FC = () => {
+  const { setAuthSession, showToast } = useStore();
+  const navigate = useNavigate();
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (fullName.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!validateEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!validatePhone(phone)) {
+      setError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+    const pw = validatePasswordStrength(password);
+    if (!pw.valid) {
+      setError(pw.message);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!acceptTerms) {
+      setError('Please accept the Terms & Conditions to continue.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ fullName, email, phone, password, confirmPassword, acceptTerms }),
+      });
+      const data = (await res.json()) as AuthApiResponse;
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Could not create account.');
+        return;
+      }
+      setAuthSession({
+        user: data.user,
+        token: data.token ?? null,
+        addresses: data.addresses,
+        cart: data.cart,
+        wishlist: data.wishlist,
+      });
+      showToast('Welcome to VÉLORA. Your account is ready.', 'success');
+      navigate('/account');
+    } catch {
+      setError('Network error creating account.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      <SeoHead title="Create Account" description="Join VÉLORA for personal client services." />
+      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">New Client</p>
+      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Create Account</h1>
+      <p className="mt-2 text-sm text-[#444444]">
+        Save your measurements, addresses, and wishlist across devices.
+      </p>
+
+      {error && (
+        <div role="alert" className="mt-6 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        <div>
+          <label htmlFor="su-name" className="block text-xs font-medium text-[#444444]">
+            Full Name *
+          </label>
+          <input
+            id="su-name"
+            type="text"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Ananya Kapoor"
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="su-email" className="block text-xs font-medium text-[#444444]">
+            Email Address *
+          </label>
+          <input
+            id="su-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="ananya@example.in"
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="su-phone" className="block text-xs font-medium text-[#444444]">
+            Phone Number *
+          </label>
+          <input
+            id="su-phone"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+91 98765 43210"
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="su-pw" className="block text-xs font-medium text-[#444444]">
+            Password (8+ characters with letters & numbers) *
+          </label>
+          <div className="relative mt-1">
+            <input
+              id="su-pw"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-black/20 px-4 py-2.5 pr-11 text-sm focus:border-[#111111] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="su-cpw" className="block text-xs font-medium text-[#444444]">
+            Confirm Password *
+          </label>
+          <input
+            id="su-cpw"
+            type={showPassword ? 'text' : 'password'}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <label className="flex items-start gap-2.5 pt-2 text-xs text-[#444444]">
+          <input
+            type="checkbox"
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            className="mt-0.5 accent-[#111111]"
+          />
+          <span>
+            I agree to the VÉLORA{' '}
+            <Link to="/terms" className="underline text-[#111111]">
+              Terms & Conditions
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy-policy" className="underline text-[#111111]">
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+        >
+          {loading ? 'Creating Account...' : 'Create Account'}
+        </button>
+      </form>
+
+      <p className="mt-8 border-t border-black/10 pt-6 text-center text-sm text-[#444444]">
+        Already have an account?{' '}
+        <Link to="/signin" className="font-semibold text-[#111111] underline underline-offset-4">
+          Sign In
+        </Link>
+      </p>
+    </div>
+  );
+};
+
+export const ForgotPasswordPage: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [previewCode, setPreviewCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!validateEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json()) as {
+        message?: string;
+        previewResetCode?: string | null;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || 'Could not process reset request.');
+        return;
+      }
+      setStatusMessage(data.message || 'Verification code sent.');
+      if (data.previewResetCode) setPreviewCode(data.previewResetCode);
+    } catch {
+      setError('Network error.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 sm:py-24">
+      <SeoHead title="Forgot Password" />
+      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">Account Recovery</p>
+      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Forgot Password</h1>
+      <p className="mt-2 text-sm text-[#444444]">
+        Enter your registered email address to receive a password reset verification code.
+      </p>
+
+      {error && (
+        <div className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">{error}</div>
+      )}
+
+      {statusMessage && (
+        <div className="mt-5 border border-black/15 bg-[#F5F5F5] p-4 text-xs text-[#111111] space-y-2">
+          <p>{statusMessage}</p>
+          {previewCode && (
+            <p className="font-mono-num">
+              Sandbox Verification Code: <strong>{previewCode}</strong>
+            </p>
+          )}
+          <Link
+            to={`/reset-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(previewCode || '')}`}
+            className="inline-block font-semibold underline underline-offset-4"
+          >
+            Proceed to Reset Password →
+          </Link>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <div>
+          <label htmlFor="fp-email" className="block text-xs font-medium text-[#444444]">
+            Email Address
+          </label>
+          <input
+            id="fp-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="client@example.in"
+            className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+        >
+          {loading ? 'Sending Code...' : 'Send Reset Code'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export const ResetPasswordPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { showToast } = useStore();
+
+  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [code, setCode] = useState(searchParams.get('code') || '');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const pw = validatePasswordStrength(newPassword);
+    if (!pw.valid) {
+      setError(pw.message);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code, newPassword, confirmPassword }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not reset password.');
+        return;
+      }
+      showToast(data.message || 'Password updated.', 'success');
+      navigate('/signin');
+    } catch {
+      setError('Network error.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 sm:py-24">
+      <SeoHead title="Reset Password" />
+      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">Account Recovery</p>
+      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Reset Password</h1>
+
+      {error && (
+        <div className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">{error}</div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        <div>
+          <label htmlFor="rp-email" className="block text-xs font-medium text-[#444444]">
+            Email Address
+          </label>
+          <input
+            id="rp-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="rp-code" className="block text-xs font-medium text-[#444444]">
+            Verification Code
+          </label>
+          <input
+            id="rp-code"
+            type="text"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm font-mono-num uppercase focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="rp-pw" className="block text-xs font-medium text-[#444444]">
+            New Password
+          </label>
+          <input
+            id="rp-pw"
+            type="password"
+            required
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="rp-cpw" className="block text-xs font-medium text-[#444444]">
+            Confirm New Password
+          </label>
+          <input
+            id="rp-cpw"
+            type="password"
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+        >
+          {loading ? 'Updating Password...' : 'Update Password'}
+        </button>
+      </form>
+    </div>
+  );
+};

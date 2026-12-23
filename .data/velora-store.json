@@ -1,0 +1,2980 @@
+{
+  "users": [
+    {
+      "id": "usr_4fe5a9ea-6",
+      "fullName": "Ananya Kapoor",
+      "email": "ananya1797502678148@velora.in",
+      "phone": "9820199887",
+      "role": "customer",
+      "passwordHash": "7d564667ecd609b8881377cdb461ba68:0fbde202402b6be4f096c645fb1e04c3bc4d35c9839780fd447d12533edbacecad01100503f1fdfab4708990e4f674fadfc1a6b3f4eaa7d3aef5f60bfbe77877",
+      "addresses": [],
+      "cart": [],
+      "wishlist": [],
+      "createdAt": "2026-12-17T10:17:58.634Z"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod_001",
+      "slug": "heavyweight-boxy-atelier-tee",
+      "sku": "VLR-M-TSH-01",
+      "name": "Heavyweight Boxy Atelier Tee",
+      "subtitle": "320GSM combed organic Supima cotton",
+      "description": "Cut with a relaxed drop shoulder and reinforced high-density rib collar, our signature boxy tee holds an architectural drape all day.",
+      "materialAndCare": "100% Organic Supima Cotton (320GSM). Cold machine wash inside out.",
+      "gender": "men",
+      "category": "T-Shirts",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "trending"
+      ],
+      "priceInr": 2499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 28%",
+          "zoomScale": 1.3,
+          "label": "Lookbook Fit"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 42%",
+          "zoomScale": 1.35,
+          "label": "Studio Rack"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 118,
+      "stock": 46,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_002",
+      "slug": "pima-essential-crewneck-tee",
+      "sku": "VLR-M-TSH-02",
+      "name": "Pima Essential Crewneck Tee",
+      "subtitle": "Lightweight 210GSM breathable jersey",
+      "description": "Silky-smooth long-staple cotton engineered for everyday layering beneath tailored blazers or worn solo.",
+      "materialAndCare": "100% Peruvian Pima Cotton. Gentle wash at 30°C.",
+      "gender": "men",
+      "category": "T-Shirts",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 1899,
+      "discountPriceInr": 1499,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Pebble Grey",
+          "hex": "#B9B5AE"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 58%",
+          "zoomScale": 1.25,
+          "label": "Folded Studio"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 30%",
+          "zoomScale": 1.2,
+          "label": "On Model"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 84,
+      "stock": 60,
+      "featured": false,
+      "createdAt": "2026-12-08T10:00:00.000Z"
+    },
+    {
+      "id": "prod_003",
+      "slug": "mercerized-architectural-mock-tee",
+      "sku": "VLR-M-TSH-03",
+      "name": "Mercerized Architectural Mock Tee",
+      "subtitle": "Elevated mock neckline with clean hem",
+      "description": "A subtle luster and structured mock collar bridge the gap between knitwear and classic shirting.",
+      "materialAndCare": "95% Mercerized Cotton, 5% Elastane. Wash cold, dry flat.",
+      "gender": "men",
+      "category": "T-Shirts",
+      "collectionTags": [
+        "new-arrivals",
+        "editorial"
+      ],
+      "priceInr": 2799,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 45%",
+          "zoomScale": 1.4,
+          "label": "Studio Detail"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 25%",
+          "zoomScale": 1.35,
+          "label": "Editorial"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 39,
+      "stock": 28,
+      "featured": false,
+      "createdAt": "2026-12-13T10:00:00.000Z"
+    },
+    {
+      "id": "prod_004",
+      "slug": "mineral-washed-relaxed-tee",
+      "sku": "VLR-M-TSH-04",
+      "name": "Mineral Washed Relaxed Tee",
+      "subtitle": "Garment-dyed vintage pigment finish",
+      "description": "Individually mineral-dyed for depth of tone and broken-in softness from the very first wear.",
+      "materialAndCare": "100% Combed Ring-Spun Cotton (260GSM). Machine wash cold.",
+      "gender": "men",
+      "category": "T-Shirts",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 2299,
+      "discountPriceInr": 1799,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "44% 58%",
+          "zoomScale": 1.35,
+          "label": "Fabric Stack"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 32%",
+          "zoomScale": 1.15,
+          "label": "Silhouette"
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 51,
+      "stock": 34,
+      "featured": false,
+      "createdAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "prod_005",
+      "slug": "crisp-organic-poplin-atelier-shirt",
+      "sku": "VLR-M-SHT-01",
+      "name": "Crisp Organic Poplin Atelier Shirt",
+      "subtitle": "Mother-of-pearl buttons, sharp point collar",
+      "description": "High-twist Italian poplin woven for a crisp, matte hand-feel with concealed placket precision.",
+      "materialAndCare": "100% GOTS-Certified Organic Cotton Poplin. Steam or warm iron.",
+      "gender": "men",
+      "category": "Shirts",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers"
+      ],
+      "priceInr": 4499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 42%",
+          "zoomScale": 1.25,
+          "label": "Studio Hanger"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 42%",
+          "zoomScale": 1.35,
+          "label": "Collar Detail"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 92,
+      "stock": 32,
+      "featured": true,
+      "createdAt": "2026-12-14T10:00:00.000Z"
+    },
+    {
+      "id": "prod_006",
+      "slug": "mandarin-collar-belgian-linen-shirt",
+      "sku": "VLR-M-SHT-02",
+      "name": "Mandarin Collar Belgian Linen Shirt",
+      "subtitle": "Airy summer tailoring with relaxed hem",
+      "description": "Breathable long-fiber linen designed for warm climates with a clean collarless band.",
+      "materialAndCare": "100% European Flax Linen. Gentle cold wash, line dry.",
+      "gender": "men",
+      "category": "Shirts",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 4299,
+      "discountPriceInr": 3499,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "42% 45%",
+          "zoomScale": 1.3,
+          "label": "Folded Linen"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 42%",
+          "zoomScale": 1.2,
+          "label": "Studio Profile"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 64,
+      "stock": 25,
+      "featured": false,
+      "createdAt": "2026-12-07T10:00:00.000Z"
+    },
+    {
+      "id": "prod_007",
+      "slug": "brushed-wool-blend-overshirt",
+      "sku": "VLR-M-SHT-03",
+      "name": "Brushed Wool-Blend Overshirt",
+      "subtitle": "Structured utility pockets, horn buttons",
+      "description": "Built like light outerwear with tailored shirt proportions, dual chest welt pockets, and smooth lining.",
+      "materialAndCare": "60% Virgin Wool, 40% Recycled Polyamide. Dry clean recommended.",
+      "gender": "men",
+      "category": "Shirts",
+      "collectionTags": [
+        "new-arrivals",
+        "editorial"
+      ],
+      "priceInr": 5999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 45%",
+          "zoomScale": 1.25,
+          "label": "Atelier Rack"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 35%",
+          "zoomScale": 1.4,
+          "label": "Campaign Styling"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 41,
+      "stock": 19,
+      "featured": false,
+      "createdAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "id": "prod_008",
+      "slug": "relaxed-oxford-button-down",
+      "sku": "VLR-M-SHT-04",
+      "name": "Relaxed Oxford Button-Down",
+      "subtitle": "Washed Japanese Oxford weave",
+      "description": "Heavy-gauge basketweave Oxford cloth washed with enzymes for effortless drape.",
+      "materialAndCare": "100% Combed Oxford Cotton. Machine wash cold.",
+      "gender": "men",
+      "category": "Shirts",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 3899,
+      "discountPriceInr": 2999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        },
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Pebble Grey",
+          "hex": "#B9B5AE"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "42% 40%",
+          "zoomScale": 1.45,
+          "label": "Folded Collar"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 42%",
+          "zoomScale": 1.15,
+          "label": "Full Hang"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 73,
+      "stock": 41,
+      "featured": false,
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    },
+    {
+      "id": "prod_009",
+      "slug": "raw-indigo-japanese-selvedge-jeans",
+      "sku": "VLR-M-JNS-01",
+      "name": "Raw Indigo Japanese Selvedge Jeans",
+      "subtitle": "14oz shuttle-loom denim with red-line ID",
+      "description": "Cut in a modern straight-tapered silhouette that molds to your stride and develops custom fades over time.",
+      "materialAndCare": "100% Rope-Dyed Japanese Cotton Selvedge (14oz). Spot clean or cold soak.",
+      "gender": "men",
+      "category": "Jeans",
+      "collectionTags": [
+        "best-sellers",
+        "new-arrivals"
+      ],
+      "priceInr": 6499,
+      "discountPriceInr": null,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "20% 50%",
+          "zoomScale": 1.35,
+          "label": "Selvedge Cuff"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "22% 45%",
+          "zoomScale": 1.1,
+          "label": "Limestone Flatlay"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 109,
+      "stock": 37,
+      "featured": true,
+      "createdAt": "2026-12-14T10:00:00.000Z"
+    },
+    {
+      "id": "prod_010",
+      "slug": "washed-charcoal-tapered-denim",
+      "sku": "VLR-M-JNS-02",
+      "name": "Washed Charcoal Tapered Denim",
+      "subtitle": "Comfort-stretch 12.5oz organic denim",
+      "description": "Stone-washed tonal charcoal denim with matte gunmetal hardware and clean five-pocket construction.",
+      "materialAndCare": "98% Organic Cotton, 2% Elastane. Wash cold separately.",
+      "gender": "men",
+      "category": "Jeans",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 5299,
+      "discountPriceInr": 4199,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "20% 50%",
+          "zoomScale": 1.25,
+          "label": "Denim Texture"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 62%",
+          "zoomScale": 1.3,
+          "label": "Tailored Fit"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 57,
+      "stock": 29,
+      "featured": false,
+      "createdAt": "2026-12-06T10:00:00.000Z"
+    },
+    {
+      "id": "prod_011",
+      "slug": "relaxed-stone-slim-straight-jeans",
+      "sku": "VLR-M-JNS-03",
+      "name": "Relaxed Stone Slim-Straight Jeans",
+      "subtitle": "Architectural wide cuff with contrast stitch",
+      "description": "Clean mid-rise profile designed to sit crisply over leather sneakers or Chelsea boots.",
+      "materialAndCare": "100% Cotton Bull Denim (13oz). Machine wash cold.",
+      "gender": "men",
+      "category": "Jeans",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 5499,
+      "discountPriceInr": null,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Pebble Grey",
+          "hex": "#B9B5AE"
+        },
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "18% 55%",
+          "zoomScale": 1.2,
+          "label": "Studio Fold"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 65%",
+          "zoomScale": 1.25,
+          "label": "Full Leg"
+        }
+      ],
+      "rating": 4.6,
+      "reviewCount": 33,
+      "stock": 22,
+      "featured": false,
+      "createdAt": "2026-11-28T10:00:00.000Z"
+    },
+    {
+      "id": "prod_012",
+      "slug": "double-pleat-charcoal-wool-trousers",
+      "sku": "VLR-M-TRS-01",
+      "name": "Double-Pleat Charcoal Wool Trousers",
+      "subtitle": "Fluid wide-leg drape with extended waist tab",
+      "description": "Crisp front double pleats and a subtly cropped ankle create effortless movement and architectural proportion.",
+      "materialAndCare": "100% Super 110s Australian Merino Wool. Dry clean only.",
+      "gender": "men",
+      "category": "Trousers",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "editorial"
+      ],
+      "priceInr": 6999,
+      "discountPriceInr": null,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 64%",
+          "zoomScale": 1.35,
+          "label": "On Model"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.35,
+          "label": "Pleat Detail"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 94,
+      "stock": 30,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_013",
+      "slug": "travertine-brushed-cotton-chinos",
+      "sku": "VLR-M-TRS-02",
+      "name": "Travertine Brushed Cotton Chinos",
+      "subtitle": "Tailored smart-casual twill silhouette",
+      "description": "Velvety peached twill tailored with concealed coin pocket and horn waist closure.",
+      "materialAndCare": "97% Peached Organic Cotton Twill, 3% Elastane. Cold wash.",
+      "gender": "men",
+      "category": "Trousers",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 4599,
+      "discountPriceInr": 3699,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.3,
+          "label": "Waistband Craft"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 68%",
+          "zoomScale": 1.25,
+          "label": "Lookbook"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 68,
+      "stock": 44,
+      "featured": false,
+      "createdAt": "2026-12-02T10:00:00.000Z"
+    },
+    {
+      "id": "prod_014",
+      "slug": "cropped-technical-gabardine-trousers",
+      "sku": "VLR-M-TRS-03",
+      "name": "Cropped Technical Gabardine Trousers",
+      "subtitle": "Crease-resistant architectural drape",
+      "description": "Water-repellent compact gabardine engineered for travel and razor-sharp evening minimalism.",
+      "materialAndCare": "65% Recycled Polyester, 30% Viscose, 5% Elastane. Cold gentle wash.",
+      "gender": "men",
+      "category": "Trousers",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 5799,
+      "discountPriceInr": null,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 48%",
+          "zoomScale": 1.4,
+          "label": "Gabardine Weave"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 66%",
+          "zoomScale": 1.5,
+          "label": "Campaign Drape"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 47,
+      "stock": 26,
+      "featured": false,
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "id": "prod_015",
+      "slug": "structured-charcoal-virgin-wool-overcoat",
+      "sku": "VLR-M-JKT-01",
+      "name": "Structured Charcoal Virgin Wool Overcoat",
+      "subtitle": "Full-canvas lapel with concealed horn placket",
+      "description": "Our flagship tailored overcoat crafted in double-faced virgin wool-cashmere with sculpted shoulders.",
+      "materialAndCare": "85% Virgin Wool, 15% Cashmere. Cupro Bemberg lining. Dry clean only.",
+      "gender": "men",
+      "category": "Jackets",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "editorial"
+      ],
+      "priceInr": 16999,
+      "discountPriceInr": 13999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 42%",
+          "zoomScale": 1.5,
+          "label": "Campaign Portrait"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 50%",
+          "zoomScale": 1.15,
+          "label": "Full Silhouette"
+        }
+      ],
+      "rating": 5,
+      "reviewCount": 77,
+      "stock": 14,
+      "featured": true,
+      "createdAt": "2026-12-16T10:00:00.000Z"
+    },
+    {
+      "id": "prod_016",
+      "slug": "matte-technical-flight-bomber",
+      "sku": "VLR-M-JKT-02",
+      "name": "Matte Technical Flight Bomber",
+      "subtitle": "Water-resistant nylon shell, two-way Riri zip",
+      "description": "Clean-lined cropped bomber stripped of excess hardware for a sleek urban uniform.",
+      "materialAndCare": "100% High-Density Japanese Nylon Twill. Spot clean or dry clean.",
+      "gender": "men",
+      "category": "Jackets",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 8999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "85% 42%",
+          "zoomScale": 1.35,
+          "label": "Studio Rack"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 40%",
+          "zoomScale": 1.35,
+          "label": "Outerwear Fit"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 53,
+      "stock": 21,
+      "featured": false,
+      "createdAt": "2026-12-09T10:00:00.000Z"
+    },
+    {
+      "id": "prod_017",
+      "slug": "travertine-suede-atelier-blouson",
+      "sku": "VLR-M-JKT-03",
+      "name": "Travertine Suede Atelier Blouson",
+      "subtitle": "Supple calf suede with tonal satin lining",
+      "description": "Unstructured blouson cut from velvety split calf suede with concealed side seam pockets.",
+      "materialAndCare": "100% Full-Grain Calf Suede. Specialist leather clean only.",
+      "gender": "men",
+      "category": "Jackets",
+      "collectionTags": [
+        "editorial",
+        "new-arrivals"
+      ],
+      "priceInr": 18499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "58% 42%",
+          "zoomScale": 1.4,
+          "label": "Warm Suede Tone"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 45%",
+          "zoomScale": 1.25,
+          "label": "Atelier Line"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 28,
+      "stock": 9,
+      "featured": false,
+      "createdAt": "2026-12-11T10:00:00.000Z"
+    },
+    {
+      "id": "prod_018",
+      "slug": "double-breasted-minimalist-blazer",
+      "sku": "VLR-M-JKT-04",
+      "name": "Double-Breasted Minimalist Blazer",
+      "subtitle": "Soft shoulder unstructured tailoring",
+      "description": "Architectural peak lapels and unpadded shoulders designed to drape fluidly over knitwear or tees.",
+      "materialAndCare": "100% Lightweight Tropical Wool. Dry clean only.",
+      "gender": "men",
+      "category": "Jackets",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 11499,
+      "discountPriceInr": 8999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 45%",
+          "zoomScale": 1.45,
+          "label": "Tailored Front"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 35%",
+          "zoomScale": 1.2,
+          "label": "Layering"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 44,
+      "stock": 18,
+      "featured": false,
+      "createdAt": "2026-11-30T10:00:00.000Z"
+    },
+    {
+      "id": "prod_019",
+      "slug": "480gsm-loopback-minimalist-hoodie",
+      "sku": "VLR-M-HDY-01",
+      "name": "480GSM Loopback Minimalist Hoodie",
+      "subtitle": "Double-layered hood, zero external branding",
+      "description": "Substantial 480GSM French terry with drop shoulders, concealed side-seam pockets, and drawstring-free double hood.",
+      "materialAndCare": "100% Organic Loopback French Terry (480GSM). Machine wash cold.",
+      "gender": "men",
+      "category": "Hoodies",
+      "collectionTags": [
+        "best-sellers",
+        "trending",
+        "new-arrivals"
+      ],
+      "priceInr": 4999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "86% 42%",
+          "zoomScale": 1.35,
+          "label": "Studio Hang"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 58%",
+          "zoomScale": 1.3,
+          "label": "Heavy Fleece"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 142,
+      "stock": 52,
+      "featured": true,
+      "createdAt": "2026-12-14T10:00:00.000Z"
+    },
+    {
+      "id": "prod_020",
+      "slug": "travertine-heavyweight-zip-hoodie",
+      "sku": "VLR-M-HDY-02",
+      "name": "Travertine Heavyweight Zip Hoodie",
+      "subtitle": "Brushed interior with brushed steel two-way zip",
+      "description": "Boxy cropped proportion anchored by heavyweight ribbed cuffs and a custom matte two-way zipper.",
+      "materialAndCare": "100% Brushed Organic Cotton (450GSM). Cold wash, dry flat.",
+      "gender": "men",
+      "category": "Hoodies",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 5499,
+      "discountPriceInr": 4399,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "44% 58%",
+          "zoomScale": 1.35,
+          "label": "Folded Fleece"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "86% 45%",
+          "zoomScale": 1.25,
+          "label": "Full Silhouette"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 61,
+      "stock": 27,
+      "featured": false,
+      "createdAt": "2026-12-05T10:00:00.000Z"
+    },
+    {
+      "id": "prod_021",
+      "slug": "merino-cashmere-knit-hoodie",
+      "sku": "VLR-M-HDY-03",
+      "name": "Merino-Cashmere Knit Hoodie",
+      "subtitle": "Fine-gauge luxury lounge knitwear",
+      "description": "Seamless knit construction replaces casual fleece with whisper-soft warmth and tailored polish.",
+      "materialAndCare": "85% Extra-Fine Merino Wool, 15% Cashmere. Hand wash cold.",
+      "gender": "men",
+      "category": "Hoodies",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 7999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 42%",
+          "zoomScale": 1.35,
+          "label": "Knit Texture"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 55%",
+          "zoomScale": 1.3,
+          "label": "Folded Knit"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 35,
+      "stock": 16,
+      "featured": false,
+      "createdAt": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "prod_022",
+      "slug": "monochrome-calfskin-low-top-sneakers",
+      "sku": "VLR-M-SNK-01",
+      "name": "Monochrome Calfskin Low-Top Sneakers",
+      "subtitle": "Full-grain Italian leather, Margom cup sole",
+      "description": "Hand-lasted minimalist court sneakers featuring tonal waxed cotton laces and anatomical leather footbed.",
+      "materialAndCare": "100% Full-Grain Calfskin Upper & Lining, Stitched Rubber Outsole.",
+      "gender": "men",
+      "category": "Sneakers",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers"
+      ],
+      "priceInr": 9499,
+      "discountPriceInr": null,
+      "sizes": [
+        "UK 7",
+        "UK 8",
+        "UK 9",
+        "UK 10",
+        "UK 11"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "76% 58%",
+          "zoomScale": 1.4,
+          "label": "Studio Pair"
+        },
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 88%",
+          "zoomScale": 1.7,
+          "label": "On Foot (White)"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 131,
+      "stock": 35,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_023",
+      "slug": "optic-white-court-leather-trainers",
+      "sku": "VLR-M-SNK-02",
+      "name": "Optic White Court Leather Trainers",
+      "subtitle": "Clean minimalist silhouette with tonal heel tab",
+      "description": "Designed as the cornerstone of modern tailoring—effortlessly pairing with wide wool trousers or denim.",
+      "materialAndCare": "100% Nappa Calf Leather, Cushioned Memory Footbed.",
+      "gender": "men",
+      "category": "Sneakers",
+      "collectionTags": [
+        "best-sellers",
+        "trending"
+      ],
+      "priceInr": 8999,
+      "discountPriceInr": 7499,
+      "sizes": [
+        "UK 7",
+        "UK 8",
+        "UK 9",
+        "UK 10",
+        "UK 11"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 88%",
+          "zoomScale": 1.8,
+          "label": "On Model"
+        },
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "76% 58%",
+          "zoomScale": 1.35,
+          "label": "Profile"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 98,
+      "stock": 28,
+      "featured": false,
+      "createdAt": "2026-12-11T10:00:00.000Z"
+    },
+    {
+      "id": "prod_024",
+      "slug": "architectural-suede-runner-sneakers",
+      "sku": "VLR-M-SNK-03",
+      "name": "Architectural Suede Runner Sneakers",
+      "subtitle": "Layered nubuck panels with sculpted Vibram sole",
+      "description": "Sculpted EVA midsole and grippy rubber tread marry monochrome runner ergonomics with luxury leathercraft.",
+      "materialAndCare": "Water-Repellent Italian Suede & Technical Mesh.",
+      "gender": "men",
+      "category": "Sneakers",
+      "collectionTags": [
+        "new-arrivals"
+      ],
+      "priceInr": 10999,
+      "discountPriceInr": null,
+      "sizes": [
+        "UK 7",
+        "UK 8",
+        "UK 9",
+        "UK 10",
+        "UK 11"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "72% 60%",
+          "zoomScale": 1.3,
+          "label": "Side Angle"
+        },
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "60% 55%",
+          "zoomScale": 1.1,
+          "label": "Travertine Display"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 43,
+      "stock": 19,
+      "featured": false,
+      "createdAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "id": "prod_025",
+      "slug": "obsidian-draped-silk-midi-dress",
+      "sku": "VLR-W-DRS-01",
+      "name": "Obsidian Draped Silk Midi Dress",
+      "subtitle": "Fluid asymmetric waist pleating, concealed zip",
+      "description": "Architectural gathering at the waist sculpts a fluid midi column that moves gracefully from gallery daytime to evening.",
+      "materialAndCare": "100% 22-Momme Mulberry Silk Crepe de Chine. Dry clean or cold hand wash.",
+      "gender": "women",
+      "category": "Dresses",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "editorial"
+      ],
+      "priceInr": 9999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 15%",
+          "zoomScale": 1.02,
+          "label": "Editorial Look"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 45%",
+          "zoomScale": 1.05,
+          "label": "Full Frame"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 112,
+      "stock": 24,
+      "featured": true,
+      "createdAt": "2026-12-16T10:00:00.000Z"
+    },
+    {
+      "id": "prod_026",
+      "slug": "travertine-rib-knit-column-dress",
+      "sku": "VLR-W-DRS-02",
+      "name": "Travertine Rib-Knit Column Dress",
+      "subtitle": "Fine-gauge sculpted maxi silhouette",
+      "description": "Vertical micro-ribbing elongates the figure while delivering breathable stretch under coats and blazers.",
+      "materialAndCare": "78% Viscose, 22% Elite Nylon Rib Knit. Cold gentle wash, dry flat.",
+      "gender": "women",
+      "category": "Dresses",
+      "collectionTags": [
+        "trending",
+        "best-sellers"
+      ],
+      "priceInr": 7499,
+      "discountPriceInr": 5999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "59% 56%",
+          "zoomScale": 1.5,
+          "label": "Campaign Layering"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 55%",
+          "zoomScale": 1.25,
+          "label": "Column Drape"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 79,
+      "stock": 31,
+      "featured": true,
+      "createdAt": "2026-12-13T10:00:00.000Z"
+    },
+    {
+      "id": "prod_027",
+      "slug": "bias-cut-olive-satin-slip-dress",
+      "sku": "VLR-W-DRS-03",
+      "name": "Bias-Cut Olive Satin Slip Dress",
+      "subtitle": "Adjustable rouleau straps, luminous liquid drape",
+      "description": "Cut on a true 45-degree bias to skim the body effortlessly without clinging.",
+      "materialAndCare": "100% EcoVero Viscose Heavy Satin. Steam gently, dry clean.",
+      "gender": "women",
+      "category": "Dresses",
+      "collectionTags": [
+        "new-arrivals",
+        "trending"
+      ],
+      "priceInr": 6799,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "80% 48%",
+          "zoomScale": 1.3,
+          "label": "Satin Sheen"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 52%",
+          "zoomScale": 1.2,
+          "label": "Midi Fit"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 63,
+      "stock": 22,
+      "featured": false,
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "id": "prod_028",
+      "slug": "pleated-linen-poplin-shirt-dress",
+      "sku": "VLR-W-DRS-04",
+      "name": "Pleated Linen Poplin Shirt Dress",
+      "subtitle": "Removable tonal waist tie, side-seam pockets",
+      "description": "Sharp shirting details soften into an A-line pleated skirt with hidden pearl buttons.",
+      "materialAndCare": "60% European Linen, 40% Organic Cotton. Machine wash cold.",
+      "gender": "women",
+      "category": "Dresses",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 7999,
+      "discountPriceInr": 6299,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 42%",
+          "zoomScale": 1.25,
+          "label": "Editorial"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 45%",
+          "zoomScale": 1.2,
+          "label": "Poplin Finish"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 45,
+      "stock": 19,
+      "featured": false,
+      "createdAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "prod_029",
+      "slug": "silk-crepe-atelier-sleeveless-shell",
+      "sku": "VLR-W-TOP-01",
+      "name": "Silk Crepe Atelier Sleeveless Shell",
+      "subtitle": "Clean boat neckline, concealed keyhole back",
+      "description": "Double-layered front ensures opaque refinement beneath structured blazers or tucked into high-rise trousers.",
+      "materialAndCare": "100% Double-Georgette Silk Crepe. Hand wash cold.",
+      "gender": "women",
+      "category": "Tops",
+      "collectionTags": [
+        "best-sellers",
+        "new-arrivals"
+      ],
+      "priceInr": 3999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 40%",
+          "zoomScale": 1.25,
+          "label": "Studio Display"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 34%",
+          "zoomScale": 1.5,
+          "label": "Neckline"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 82,
+      "stock": 38,
+      "featured": false,
+      "createdAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "id": "prod_030",
+      "slug": "crisp-cropped-poplin-box-shirt",
+      "sku": "VLR-W-TOP-02",
+      "name": "Crisp Cropped Poplin Box Shirt",
+      "subtitle": "Architectural wide cuffs, dropped yoke",
+      "description": "Proportionally cropped to meet high-waisted denim and midi skirts cleanly without bunching.",
+      "materialAndCare": "100% Organic Egyptian Cotton Poplin. Machine wash cold.",
+      "gender": "women",
+      "category": "Tops",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 3699,
+      "discountPriceInr": 2899,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 42%",
+          "zoomScale": 1.35,
+          "label": "Poplin Cut"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 40%",
+          "zoomScale": 1.4,
+          "label": "Crisp Collar"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 54,
+      "stock": 42,
+      "featured": false,
+      "createdAt": "2026-12-07T10:00:00.000Z"
+    },
+    {
+      "id": "prod_031",
+      "slug": "fine-merino-mock-neck-knit-top",
+      "sku": "VLR-W-TOP-03",
+      "name": "Fine Merino Mock-Neck Knit Top",
+      "subtitle": "Second-skin ribbed silhouette",
+      "description": "Featherweight warmth in an ultra-fine 16-gauge knit with elongated fluted sleeves.",
+      "materialAndCare": "100% Extra-Fine Merino Wool. Cold wool cycle or hand wash.",
+      "gender": "women",
+      "category": "Tops",
+      "collectionTags": [
+        "new-arrivals",
+        "editorial"
+      ],
+      "priceInr": 4499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 42%",
+          "zoomScale": 1.35,
+          "label": "Merino Knit"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "44% 58%",
+          "zoomScale": 1.25,
+          "label": "Folded Tone"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 67,
+      "stock": 29,
+      "featured": false,
+      "createdAt": "2026-12-14T10:00:00.000Z"
+    },
+    {
+      "id": "prod_032",
+      "slug": "draped-asymmetric-jersey-top",
+      "sku": "VLR-W-TOP-04",
+      "name": "Draped Asymmetric Jersey Top",
+      "subtitle": "Sculpted shoulder fold in modal-silk jersey",
+      "description": "Soft sculptural folds cross the collarbone for understated evening drama.",
+      "materialAndCare": "80% Tencel Modal, 15% Silk, 5% Elastane. Cold gentle wash.",
+      "gender": "women",
+      "category": "Tops",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 3299,
+      "discountPriceInr": 2599,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 36%",
+          "zoomScale": 1.5,
+          "label": "Draped Fit"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "86% 44%",
+          "zoomScale": 1.3,
+          "label": "Studio Rack"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 49,
+      "stock": 36,
+      "featured": false,
+      "createdAt": "2026-12-02T10:00:00.000Z"
+    },
+    {
+      "id": "prod_033",
+      "slug": "high-rise-wide-leg-raw-indigo-jeans",
+      "sku": "VLR-W-JNS-01",
+      "name": "High-Rise Wide-Leg Raw Indigo Jeans",
+      "subtitle": "Elongated leg profile, tonal selvedge stitch",
+      "description": "Fitted through the waist and hip before sweeping into a clean architectural wide leg.",
+      "materialAndCare": "100% Organic Non-Stretch Cotton Denim (13oz). Cold wash inside out.",
+      "gender": "women",
+      "category": "Jeans",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers"
+      ],
+      "priceInr": 5999,
+      "discountPriceInr": null,
+      "sizes": [
+        "24",
+        "26",
+        "28",
+        "30",
+        "32"
+      ],
+      "colors": [
+        {
+          "name": "Raw Indigo",
+          "hex": "#233247"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "20% 50%",
+          "zoomScale": 1.35,
+          "label": "Indigo Selvedge"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "22% 45%",
+          "zoomScale": 1.1,
+          "label": "Studio Surface"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 95,
+      "stock": 33,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_034",
+      "slug": "vintage-ecru-straight-cut-jeans",
+      "sku": "VLR-W-JNS-02",
+      "name": "Vintage Ecru Straight-Cut Jeans",
+      "subtitle": "Undyed natural cotton twill texture",
+      "description": "Warm undyed ecru denim paired with brushed silver rivets and an ankle-grazing straight leg.",
+      "materialAndCare": "99% Organic Cotton, 1% Elastane. Machine wash cold.",
+      "gender": "women",
+      "category": "Jeans",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 5499,
+      "discountPriceInr": 4299,
+      "sizes": [
+        "24",
+        "26",
+        "28",
+        "30",
+        "32"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "20% 52%",
+          "zoomScale": 1.2,
+          "label": "Denim Cut"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "44% 58%",
+          "zoomScale": 1.2,
+          "label": "Natural Tone"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 58,
+      "stock": 27,
+      "featured": false,
+      "createdAt": "2026-12-06T10:00:00.000Z"
+    },
+    {
+      "id": "prod_035",
+      "slug": "sculpted-charcoal-flare-denim",
+      "sku": "VLR-W-JNS-03",
+      "name": "Sculpted Charcoal Flare Denim",
+      "subtitle": "Clean pocketless front with subtle flare",
+      "description": "Trouser-inspired clean front elevation with a gentle flare from knee to hem.",
+      "materialAndCare": "98% Cotton, 2% Lycra. Wash cold.",
+      "gender": "women",
+      "category": "Jeans",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 5799,
+      "discountPriceInr": null,
+      "sizes": [
+        "24",
+        "26",
+        "28",
+        "30",
+        "32"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "48% 50%",
+          "zoomScale": 1.25,
+          "label": "Charcoal Profile"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "20% 50%",
+          "zoomScale": 1.3,
+          "label": "Denim Detail"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 40,
+      "stock": 21,
+      "featured": false,
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    },
+    {
+      "id": "prod_036",
+      "slug": "high-waisted-pleated-wool-trousers",
+      "sku": "VLR-W-TRS-01",
+      "name": "High-Waisted Pleated Wool Trousers",
+      "subtitle": "Tailored crisp front crease, full-length drape",
+      "description": "Signature menswear-inspired tailoring re-proportioned for a high waist and fluid wide leg.",
+      "materialAndCare": "100% Virgin Wool Suiting. Dry clean only.",
+      "gender": "women",
+      "category": "Trousers",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers"
+      ],
+      "priceInr": 6499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.35,
+          "label": "Tailored Pleats"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.05,
+          "label": "Studio View"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 89,
+      "stock": 28,
+      "featured": true,
+      "createdAt": "2026-12-14T10:00:00.000Z"
+    },
+    {
+      "id": "prod_037",
+      "slug": "fluid-satin-palazzo-pants",
+      "sku": "VLR-W-TRS-02",
+      "name": "Fluid Satin Palazzo Pants",
+      "subtitle": "Elasticated back waist, puddle-hem drape",
+      "description": "Silky cupro fabric catches ambient light with every step while maintaining effortless comfort.",
+      "materialAndCare": "100% Heavy Cupro Satin. Hand wash cold.",
+      "gender": "women",
+      "category": "Trousers",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 5299,
+      "discountPriceInr": 4199,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "76% 52%",
+          "zoomScale": 1.25,
+          "label": "Liquid Satin"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.15,
+          "label": "Tailored Line"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 52,
+      "stock": 24,
+      "featured": false,
+      "createdAt": "2026-12-05T10:00:00.000Z"
+    },
+    {
+      "id": "prod_038",
+      "slug": "tailored-cigarette-crepe-trousers",
+      "sku": "VLR-W-TRS-03",
+      "name": "Tailored Cigarette Crepe Trousers",
+      "subtitle": "Slim ankle-length silhouette with side zip",
+      "description": "Razor-sharp tapered leg crafted in wrinkle-resistant Japanese triacetate crepe.",
+      "materialAndCare": "70% Triacetate, 30% Recycled Polyester. Dry clean.",
+      "gender": "women",
+      "category": "Trousers",
+      "collectionTags": [
+        "best-sellers"
+      ],
+      "priceInr": 4999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 48%",
+          "zoomScale": 1.3,
+          "label": "Crepe Drape"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 70%",
+          "zoomScale": 1.3,
+          "label": "Minimalist Look"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 66,
+      "stock": 32,
+      "featured": false,
+      "createdAt": "2026-11-29T10:00:00.000Z"
+    },
+    {
+      "id": "prod_039",
+      "slug": "warm-sand-double-breasted-trench-coat",
+      "sku": "VLR-W-JKT-01",
+      "name": "Warm Sand Double-Breasted Trench Coat",
+      "subtitle": "Storm welt flaps, belted architectural waist",
+      "description": "Cut in tightly woven weatherproof gabardine with horn buttons, D-ring belt, and deep raglan sleeves.",
+      "materialAndCare": "100% Water-Repellent Organic Cotton Gabardine. Dry clean only.",
+      "gender": "women",
+      "category": "Jackets",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "editorial"
+      ],
+      "priceInr": 15999,
+      "discountPriceInr": 12999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "68% 18%",
+          "zoomScale": 1.15,
+          "label": "Campaign Look"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 18%",
+          "zoomScale": 1.05,
+          "label": "Atelier Layering"
+        }
+      ],
+      "rating": 5,
+      "reviewCount": 104,
+      "stock": 16,
+      "featured": true,
+      "createdAt": "2026-12-16T10:00:00.000Z"
+    },
+    {
+      "id": "prod_040",
+      "slug": "camel-cashmere-blend-tailored-blazer",
+      "sku": "VLR-W-JKT-02",
+      "name": "Camel Cashmere-Blend Tailored Blazer",
+      "subtitle": "Single-button closure, notched satin-trimmed lapel",
+      "description": "Sculpted single-breasted blazer featuring hand-finished pick stitching and breathable viscose twill lining.",
+      "materialAndCare": "80% Virgin Wool, 20% Mongolian Cashmere. Dry clean only.",
+      "gender": "women",
+      "category": "Jackets",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "trending"
+      ],
+      "priceInr": 12499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 15%",
+          "zoomScale": 1.04,
+          "label": "Editorial Portrait"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 35%",
+          "zoomScale": 1.02,
+          "label": "Full Styling"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 88,
+      "stock": 20,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_041",
+      "slug": "cropped-boucl-atelier-jacket",
+      "sku": "VLR-W-JKT-03",
+      "name": "Cropped Bouclé Atelier Jacket",
+      "subtitle": "Collarless boxy cut with concealed hooks",
+      "description": "Tactile boucle weave tailored into a refined cropped silhouette ideal over satin skirts or denim.",
+      "materialAndCare": "68% Cotton, 22% Wool, 10% Alpaca Bouclé. Dry clean.",
+      "gender": "women",
+      "category": "Jackets",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 9999,
+      "discountPriceInr": 7999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 36%",
+          "zoomScale": 1.3,
+          "label": "Studio Fit"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "44% 58%",
+          "zoomScale": 1.3,
+          "label": "Textured Weave"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 41,
+      "stock": 15,
+      "featured": false,
+      "createdAt": "2026-12-08T10:00:00.000Z"
+    },
+    {
+      "id": "prod_042",
+      "slug": "oversized-matte-nappa-moto-jacket",
+      "sku": "VLR-W-JKT-04",
+      "name": "Oversized Matte Nappa Moto Jacket",
+      "subtitle": "Minimalist hardware, supple lambskin leather",
+      "description": "Clean asymmetric zip closure with zero superfluous belts, cut roomy for effortless knit layering.",
+      "materialAndCare": "100% Vegetable-Tanned Lambskin Leather. Specialist leather care.",
+      "gender": "women",
+      "category": "Jackets",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 22999,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 42%",
+          "zoomScale": 1.3,
+          "label": "Dark Leather Tone"
+        },
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "28% 55%",
+          "zoomScale": 1.3,
+          "label": "Matte Grain"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 34,
+      "stock": 8,
+      "featured": false,
+      "createdAt": "2026-12-11T10:00:00.000Z"
+    },
+    {
+      "id": "prod_043",
+      "slug": "olive-bias-cut-satin-midi-skirt",
+      "sku": "VLR-W-SKT-01",
+      "name": "Olive Bias-Cut Satin Midi Skirt",
+      "subtitle": "Fluid liquid sheen with invisible waistband",
+      "description": "Bias-cut for fluid movement and a seamless silhouette that pairs equally well with cashmere knits or crisp tees.",
+      "materialAndCare": "100% Heavy EcoVero Satin Viscose. Cold hand wash, steam.",
+      "gender": "women",
+      "category": "Skirts",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "trending"
+      ],
+      "priceInr": 4499,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "80% 52%",
+          "zoomScale": 1.35,
+          "label": "Limestone Flatlay"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "76% 50%",
+          "zoomScale": 1.1,
+          "label": "Studio Context"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 97,
+      "stock": 34,
+      "featured": true,
+      "createdAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "id": "prod_044",
+      "slug": "pleated-charcoal-wool-a-line-skirt",
+      "sku": "VLR-W-SKT-02",
+      "name": "Pleated Charcoal Wool A-Line Skirt",
+      "subtitle": "Knife pleats with tailored side closure",
+      "description": "Crisply pressed architectural pleats flare subtly below the hip for structured movement.",
+      "materialAndCare": "100% Lightweight Merino Wool. Dry clean only.",
+      "gender": "women",
+      "category": "Skirts",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 5799,
+      "discountPriceInr": 4599,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        },
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.3,
+          "label": "Wool Pleating"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 62%",
+          "zoomScale": 1.3,
+          "label": "Midi Drape"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 48,
+      "stock": 21,
+      "featured": false,
+      "createdAt": "2026-12-07T10:00:00.000Z"
+    },
+    {
+      "id": "prod_045",
+      "slug": "tailored-column-back-slit-maxi-skirt",
+      "sku": "VLR-W-SKT-03",
+      "name": "Tailored Column Back-Slit Maxi Skirt",
+      "subtitle": "Floor-grazing minimalist suiting line",
+      "description": "Sleek pencil-column silhouette eased by a deep center-back walking vent.",
+      "materialAndCare": "96% Virgin Wool, 4% Elastane. Dry clean.",
+      "gender": "women",
+      "category": "Skirts",
+      "collectionTags": [
+        "new-arrivals"
+      ],
+      "priceInr": 5299,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 66%",
+          "zoomScale": 1.45,
+          "label": "Maxi Column"
+        },
+        {
+          "url": "/src/assets/images/studio_bottoms_denim_1797502087429.jpg",
+          "focalPosition": "78% 52%",
+          "zoomScale": 1.2,
+          "label": "Fabric Fall"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 31,
+      "stock": 19,
+      "featured": false,
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "id": "prod_046",
+      "slug": "matte-calfskin-structured-crossbody",
+      "sku": "VLR-W-BAG-01",
+      "name": "Matte Calfskin Structured Crossbody",
+      "subtitle": "Magnetic flap closure, adjustable leather strap",
+      "description": "Architectural box silhouette hand-edged in matte lacquer with twin interior compartments and removable crossbody strap.",
+      "materialAndCare": "100% Italian Box Calfskin, Suede Microfiber Lining, Brushed Gunmetal Hardware.",
+      "gender": "women",
+      "category": "Handbags",
+      "collectionTags": [
+        "new-arrivals",
+        "best-sellers",
+        "trending"
+      ],
+      "priceInr": 12999,
+      "discountPriceInr": null,
+      "sizes": [
+        "One Size"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "28% 52%",
+          "zoomScale": 1.4,
+          "label": "Travertine Studio"
+        },
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "60% 65%",
+          "zoomScale": 1.8,
+          "label": "Carried on Model"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 124,
+      "stock": 22,
+      "featured": true,
+      "createdAt": "2026-12-16T10:00:00.000Z"
+    },
+    {
+      "id": "prod_047",
+      "slug": "architectural-top-handle-frame-bag",
+      "sku": "VLR-W-BAG-02",
+      "name": "Architectural Top-Handle Frame Bag",
+      "subtitle": "Sculpted clasp frame with protective brass feet",
+      "description": "Trapezoidal atelier top-handle bag designed to hold daily essentials with poised geometric balance.",
+      "materialAndCare": "100% Smooth Vegetable-Tanned Calf Leather.",
+      "gender": "women",
+      "category": "Handbags",
+      "collectionTags": [
+        "best-sellers",
+        "editorial"
+      ],
+      "priceInr": 15499,
+      "discountPriceInr": 12499,
+      "sizes": [
+        "One Size"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "61% 66%",
+          "zoomScale": 1.9,
+          "label": "Editorial Carry"
+        },
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "28% 52%",
+          "zoomScale": 1.35,
+          "label": "Leather Grain"
+        }
+      ],
+      "rating": 5,
+      "reviewCount": 76,
+      "stock": 13,
+      "featured": true,
+      "createdAt": "2026-12-13T10:00:00.000Z"
+    },
+    {
+      "id": "prod_048",
+      "slug": "soft-nappa-crescent-shoulder-tote",
+      "sku": "VLR-W-BAG-03",
+      "name": "Soft Nappa Crescent Shoulder Tote",
+      "subtitle": "Supple slouch silhouette with wide shoulder strap",
+      "description": "Buttery soft nappa leather molds comfortably under the arm while holding a 13-inch tablet effortlessly.",
+      "materialAndCare": "100% Drum-Dyed Lamb Nappa Leather, Organic Cotton Twill Lining.",
+      "gender": "women",
+      "category": "Handbags",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 11499,
+      "discountPriceInr": null,
+      "sizes": [
+        "One Size"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        },
+        {
+          "name": "Pebble Grey",
+          "hex": "#B9B5AE"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "26% 52%",
+          "zoomScale": 1.25,
+          "label": "Studio Light"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "56% 58%",
+          "zoomScale": 1.7,
+          "label": "Shoulder Profile"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 55,
+      "stock": 18,
+      "featured": false,
+      "createdAt": "2026-12-09T10:00:00.000Z"
+    },
+    {
+      "id": "prod_049",
+      "slug": "long-sleeve-heavy-jersey-henley",
+      "sku": "VLR-M-TSH-05",
+      "name": "Long-Sleeve Heavy Jersey Henley",
+      "subtitle": "Concealed three-button placket, 280GSM cotton",
+      "description": "Clean concealed placket updates the traditional long-sleeve knit tee.",
+      "materialAndCare": "100% Organic Cotton Jersey. Cold wash.",
+      "gender": "men",
+      "category": "T-Shirts",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 2999,
+      "discountPriceInr": 2399,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Optic White",
+          "hex": "#F7F7F5"
+        },
+        {
+          "name": "Slate Charcoal",
+          "hex": "#444444"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "66% 45%",
+          "zoomScale": 1.3,
+          "label": "Studio Hanger"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "28% 58%",
+          "zoomScale": 1.3,
+          "label": "Folded Jersey"
+        }
+      ],
+      "rating": 4.7,
+      "reviewCount": 38,
+      "stock": 25,
+      "featured": false,
+      "createdAt": "2026-11-27T10:00:00.000Z"
+    },
+    {
+      "id": "prod_050",
+      "slug": "silk-blend-camp-collar-resort-shirt",
+      "sku": "VLR-M-SHT-05",
+      "name": "Silk-Blend Camp Collar Resort Shirt",
+      "subtitle": "Relaxed boxy drape with tonal side slits",
+      "description": "Fluid open camp collar tailored for warm evenings and effortless layering.",
+      "materialAndCare": "70% Tencel Lyocell, 30% Silk. Hand wash cold.",
+      "gender": "men",
+      "category": "Shirts",
+      "collectionTags": [
+        "new-arrivals"
+      ],
+      "priceInr": 4799,
+      "discountPriceInr": null,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Warm Travertine",
+          "hex": "#EAE4DA"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "42% 42%",
+          "zoomScale": 1.35,
+          "label": "Collar Detail"
+        },
+        {
+          "url": "/src/assets/images/studio_tops_knitwear_1797502089631.jpg",
+          "focalPosition": "76% 45%",
+          "zoomScale": 1.2,
+          "label": "Drape"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 29,
+      "stock": 20,
+      "featured": false,
+      "createdAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "id": "prod_051",
+      "slug": "sculpted-halter-neck-evening-gown",
+      "sku": "VLR-W-DRS-05",
+      "name": "Sculpted Halter-Neck Evening Gown",
+      "subtitle": "Floor-skimming column with open back detail",
+      "description": "Architectural halter neckline cascades into an uninterrupted full-length column.",
+      "materialAndCare": "100% Matte Silk Satin. Dry clean only.",
+      "gender": "women",
+      "category": "Dresses",
+      "collectionTags": [
+        "editorial"
+      ],
+      "priceInr": 13999,
+      "discountPriceInr": 10999,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Sage Olive",
+          "hex": "#586145"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/editorial_women_collection_1797502088289.jpg",
+          "focalPosition": "50% 50%",
+          "zoomScale": 1.35,
+          "label": "Evening Column"
+        },
+        {
+          "url": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "60% 52%",
+          "zoomScale": 1.3,
+          "label": "Gallery Light"
+        }
+      ],
+      "rating": 4.9,
+      "reviewCount": 44,
+      "stock": 11,
+      "featured": false,
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "id": "prod_052",
+      "slug": "minimalist-leather-card-phone-pouch",
+      "sku": "VLR-W-BAG-04",
+      "name": "Minimalist Leather Card & Phone Pouch",
+      "subtitle": "Detachable neck cord, embossed tonal mark",
+      "description": "Hands-free essential pouch fitted with four rear card slots and soft suede interior.",
+      "materialAndCare": "100% Smooth Italian Calfskin.",
+      "gender": "women",
+      "category": "Handbags",
+      "collectionTags": [
+        "trending"
+      ],
+      "priceInr": 6499,
+      "discountPriceInr": 4999,
+      "sizes": [
+        "One Size"
+      ],
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#111111"
+        },
+        {
+          "name": "Camel Sand",
+          "hex": "#C7B090"
+        }
+      ],
+      "images": [
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "28% 55%",
+          "zoomScale": 1.5,
+          "label": "Calfskin Craft"
+        },
+        {
+          "url": "/src/assets/images/studio_bags_footwear_1797502088350.jpg",
+          "focalPosition": "36% 52%",
+          "zoomScale": 1.2,
+          "label": "Studio Plinth"
+        }
+      ],
+      "rating": 4.8,
+      "reviewCount": 62,
+      "stock": 30,
+      "featured": false,
+      "createdAt": "2026-12-08T10:00:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord_seed_1042",
+      "orderNumber": "VLR-2026-1042",
+      "userId": null,
+      "customerName": "Aarav Mehta",
+      "customerEmail": "aarav.mehta@example.in",
+      "customerPhone": "+91 98201 44510",
+      "shippingAddress": {
+        "fullName": "Aarav Mehta",
+        "phone": "+91 98201 44510",
+        "line1": "14 Pali Hill Residences, Bandra West",
+        "line2": "Near Zig Zag Road",
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "postalCode": "400050",
+        "country": "India"
+      },
+      "deliveryMethod": "express",
+      "paymentMethod": "razorpay",
+      "paymentStatus": "Paid",
+      "paymentReference": "pay_VLRTest904218",
+      "promoCode": "VELORA10",
+      "subtotalInr": 16498,
+      "discountInr": 1650,
+      "shippingInr": 399,
+      "gstIncludedInr": 1591,
+      "totalInr": 15247,
+      "status": "Shipped",
+      "estimatedDelivery": "Arriving in 2 business days",
+      "trackingCode": "BD-IN-88492011",
+      "items": [
+        {
+          "productId": "prod_015",
+          "slug": "structured-charcoal-virgin-wool-overcoat",
+          "name": "Structured Charcoal Virgin Wool Overcoat",
+          "size": "L",
+          "color": "Slate Charcoal",
+          "quantity": 1,
+          "unitPriceInr": 13999,
+          "imageUrl": "/src/assets/images/hero_velora_campaign_1797502088631.jpg",
+          "focalPosition": "41% 42%"
+        },
+        {
+          "productId": "prod_001",
+          "slug": "heavyweight-boxy-atelier-tee",
+          "name": "Heavyweight Boxy Atelier Tee",
+          "size": "L",
+          "color": "Obsidian Black",
+          "quantity": 1,
+          "unitPriceInr": 2499,
+          "imageUrl": "/src/assets/images/editorial_men_collection_1797502088335.jpg",
+          "focalPosition": "50% 28%"
+        }
+      ],
+      "createdAt": "2026-12-14T08:30:00Z",
+      "updatedAt": "2026-12-16T11:20:00Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev_001",
+      "productId": "prod_001",
+      "productName": "Heavyweight Boxy Atelier Tee",
+      "authorName": "Aarav Mehta",
+      "authorCity": "Mumbai",
+      "rating": 5,
+      "title": "Collar stays crisp after ten washes",
+      "comment": "The 320GSM Supima cotton feels substantial without being stiff. Easily holds its own next to European luxury houses.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-10T09:15:00Z"
+    },
+    {
+      "id": "rev_002",
+      "productId": "prod_025",
+      "productName": "Obsidian Draped Silk Midi Dress",
+      "authorName": "Ananya Kapoor",
+      "authorCity": "New Delhi",
+      "rating": 5,
+      "title": "Effortless drape for gallery openings",
+      "comment": "The asymmetric waist pleating flatters cleanly without feeling fussy. Silk weight is substantial and completely opaque.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-12T14:30:00Z"
+    },
+    {
+      "id": "rev_003",
+      "productId": "prod_015",
+      "productName": "Structured Charcoal Virgin Wool Overcoat",
+      "authorName": "Rohan Malhotra",
+      "authorCity": "Bengaluru",
+      "rating": 5,
+      "title": "Tailoring punch far above its price point",
+      "comment": "Bemberg lining glides smoothly over knitwear and the shoulder line sits cleanly without feeling padded.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-08T18:05:00Z"
+    },
+    {
+      "id": "rev_004",
+      "productId": "prod_046",
+      "productName": "Matte Calfskin Structured Crossbody",
+      "authorName": "Meera Iyer",
+      "authorCity": "Chennai",
+      "rating": 5,
+      "title": "Zero logos, pure leathercraft",
+      "comment": "Love how structured the box calfskin remains even when filled with phone, sunglasses, and cardholder.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-14T11:45:00Z"
+    },
+    {
+      "id": "rev_005",
+      "productId": "prod_012",
+      "productName": "Double-Pleat Charcoal Wool Trousers",
+      "authorName": "Vikramaditya Singh",
+      "authorCity": "Jaipur",
+      "rating": 5,
+      "title": "Super 110s wool moves like water",
+      "comment": "Paired these with the monochrome calfskin sneakers for travel—zero creasing straight off a two-hour flight.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-15T16:20:00Z"
+    },
+    {
+      "id": "rev_006",
+      "productId": "prod_043",
+      "productName": "Olive Bias-Cut Satin Midi Skirt",
+      "authorName": "Diya Deshmukh",
+      "authorCity": "Pune",
+      "rating": 4,
+      "title": "Rich olive tone in daylight",
+      "comment": "The bias cut skims cleanly and the hidden elastic waistband sits comfortably all day.",
+      "verifiedPurchase": true,
+      "fitFeedback": "True to Size",
+      "createdAt": "2026-12-11T12:10:00Z"
+    }
+  ],
+  "newsletterEmails": [],
+  "contacts": [],
+  "adminCredentialHash": null
+}

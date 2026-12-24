@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, MapPin, Package, Plus, Trash2, User } from 'lucide-react';
+import { ChevronDown, LogOut, Mail, MapPin, Package, Plus, RefreshCw, Trash2, User } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { type CloudNotification, useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
-import type { Address, Order, UserProfile } from '../types/index.ts';
-import { formatINR } from '../utils/commerce.ts';
+import type { Address, EmailLogEntry, Order, UserProfile, WelcomeEmailResult } from '../types/index.ts';
+import {
+  getCountryByCurrency,
+  getCountryConfig,
+  normalizePostalCodeForStorage,
+  SHIPPING_COUNTRIES,
+  validatePhone,
+  validatePostalCode,
+} from '../utils/commerce.ts';
 
 const AccountShell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const { user, authLoading, signOut } = useStore();
@@ -83,22 +91,92 @@ const AccountShell: React.FC<{ title: string; children: React.ReactNode }> = ({ 
 };
 
 export const AccountDashboardPage: React.FC = () => {
-  const { user, addresses, wishlist, apiFetch } = useStore();
+  const { user, authSource, addresses, wishlist, apiFetch, formatPrice, showToast } = useStore();
+  const { loadCloudOrders, loadUserNotifications } = useFirebase();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [cloudNotifications, setCloudNotifications] = useState<CloudNotification[]>([]);
+  const [messages, setMessages] = useState<EmailLogEntry[]>([]);
+  const [emailConfigured, setEmailConfigured] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
+    if (authSource === 'google' && user) {
+      let active = true;
+      (async () => {
+        try {
+          const [cloudOrders, notifs] = await Promise.all([
+            loadCloudOrders(user.id),
+            loadUserNotifications(user.id),
+          ]);
+          if (active) {
+            setOrders(cloudOrders);
+            setCloudNotifications(notifs);
+          }
+        } catch {
+          // Empty
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }
+    if (authSource !== 'express') return;
     (async () => {
       try {
-        const res = await apiFetch('/api/orders');
-        if (res.ok) {
-          const data = (await res.json()) as { orders: Order[] };
+        const [ordersRes, msgsRes] = await Promise.all([
+          apiFetch('/api/orders'),
+          apiFetch('/api/account/messages'),
+        ]);
+        if (ordersRes.ok) {
+          const data = (await ordersRes.json()) as { orders: Order[] };
           setOrders(data.orders || []);
+        }
+        if (msgsRes.ok) {
+          const msgData = (await msgsRes.json()) as {
+            messages: EmailLogEntry[];
+            providerStatus?: { configured: boolean };
+          };
+          setMessages(msgData.messages || []);
+          setEmailConfigured(Boolean(msgData.providerStatus?.configured));
         }
       } catch {
         // Empty
       }
     })();
-  }, [apiFetch]);
+  }, [apiFetch, authSource, loadCloudOrders, loadUserNotifications, user]);
+
+  const latestMessage = messages[0] ?? null;
+
+  const handleResendWelcome = async () => {
+    setResending(true);
+    try {
+      const res = await apiFetch('/api/account/resend-welcome', { method: 'POST' });
+      const data = (await res.json()) as {
+        welcomeEmail?: WelcomeEmailResult;
+        messageEntry?: EmailLogEntry;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(data.error || 'Could not resend welcome email right now.', 'error');
+        return;
+      }
+      if (data.messageEntry) {
+        setMessages((prev) => [data.messageEntry!, ...prev]);
+      }
+      if (data.welcomeEmail?.status === 'sent') {
+        showToast(`Welcome email sent to ${user?.email}.`, 'success');
+      } else if (data.welcomeEmail?.status === 'failed') {
+        showToast('Delivery failed. Check server email settings.', 'error');
+      } else {
+        showToast('Welcome email generated in preview mode.', 'neutral');
+      }
+    } catch {
+      showToast('Network error while resending email.', 'error');
+    } finally {
+      setResending(false);
+    }
+  };
 
   return (
     <AccountShell title="My Account">
@@ -108,6 +186,11 @@ export const AccountDashboardPage: React.FC = () => {
           <p className="mt-3 text-xs uppercase tracking-wider text-[#444444]">Client Profile</p>
           <p className="mt-1 text-lg font-semibold text-[#111111]">{user?.fullName}</p>
           <p className="text-xs text-[#444444]">{user?.email}</p>
+          {authSource === 'google' && (
+            <p className="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#111111]">
+              Google Account · Cloud Sync Active
+            </p>
+          )}
           <Link to="/account/profile" className="mt-4 inline-block text-xs font-semibold underline">
             Edit Profile
           </Link>
@@ -136,6 +219,125 @@ export const AccountDashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Welcome / Account Confirmation Email Card */}
+      {authSource === 'google' ? (
+        <div className="mt-10 border border-black/10 bg-white p-6">
+          <div className="flex items-start gap-3">
+            <Mail className="mt-1 h-5 w-5 text-[#111111] shrink-0" />
+            <div className="w-full">
+              <h2 className="font-editorial text-2xl text-[#111111]">Cloud Wardrobe Sync</h2>
+              <p className="mt-1 text-xs text-[#444444]">
+                Signed in with verified Google account{' '}
+                <span className="font-medium text-[#111111]">{user?.email}</span>. Your shopping bag,
+                wishlist, saved addresses, order history, and preferred currency automatically stay
+                synchronized.
+              </p>
+
+              {cloudNotifications.length > 0 && (
+                <div className="mt-5 border-t border-black/10 pt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#444444]">
+                    Recent Account Updates
+                  </p>
+                  <ul className="mt-3 space-y-2.5">
+                    {cloudNotifications.slice(0, 5).map((ntf) => (
+                      <li key={ntf.id} className="border border-black/10 bg-[#F5F5F5] p-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#111111]">{ntf.title}</span>
+                          <span className="text-[11px] text-[#444444]">
+                            {new Date(ntf.createdAt).toLocaleDateString('en-IN')}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[#444444]">{ntf.bodyText}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+      <div className="mt-10 border border-black/10 bg-white p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="flex items-start gap-3">
+            <Mail className="mt-1 h-5 w-5 text-[#111111] shrink-0" />
+            <div>
+              <h2 className="font-editorial text-2xl text-[#111111]">Account Confirmation Email</h2>
+              <p className="mt-1 text-xs text-[#444444]">
+                Registered address: <span className="font-medium text-[#111111]">{user?.email}</span>
+              </p>
+              {latestMessage ? (
+                <p className="mt-2 text-xs text-[#444444]">
+                  Status:{' '}
+                  <span className="font-semibold text-[#111111]">
+                    {latestMessage.status === 'sent'
+                      ? `Delivered (${latestMessage.provider.toUpperCase()})`
+                      : latestMessage.status === 'failed'
+                      ? 'Delivery Failed'
+                      : 'Prepared (Live email not configured)'}
+                  </span>{' '}
+                  · {new Date(latestMessage.createdAt).toLocaleString('en-IN')}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-[#444444]">
+                  No welcome confirmation email recorded yet.
+                </p>
+              )}
+              {!emailConfigured && (
+                <p className="mt-2 text-xs text-[#444444] bg-[#F5F5F5] border border-black/10 px-3 py-2 max-w-xl">
+                  To deliver emails directly to customer inboxes, configure{' '}
+                  <span className="font-mono-num">RESEND_API_KEY</span> or SMTP credentials (
+                  <span className="font-mono-num">SMTP_HOST</span>,{' '}
+                  <span className="font-mono-num">SMTP_USER</span>,{' '}
+                  <span className="font-mono-num">SMTP_PASS</span>) in server secrets.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {latestMessage && (
+              <button
+                type="button"
+                onClick={() => setPreviewOpen((v) => !v)}
+                className="inline-flex h-10 items-center gap-1.5 border border-black/20 px-4 text-xs font-medium uppercase tracking-wider text-[#111111] hover:border-[#111111]"
+              >
+                {previewOpen ? 'Hide Message' : 'View Message'}
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${previewOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={resending}
+              onClick={handleResendWelcome}
+              className="inline-flex h-10 items-center gap-1.5 bg-[#111111] px-4 text-xs font-medium uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} />
+              {resending ? 'Sending...' : 'Resend Welcome Email'}
+            </button>
+          </div>
+        </div>
+
+        {latestMessage && previewOpen && (
+          <div className="mt-5 border-t border-black/10 pt-5">
+            <div className="border border-black/15 bg-[#F5F5F5] p-5 space-y-3">
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-[#444444] border-b border-black/10 pb-3">
+                <span>
+                  Subject: <strong className="text-[#111111]">{latestMessage.subject}</strong>
+                </span>
+                <span>To: {latestMessage.toEmail}</span>
+              </div>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-[#111111]">
+                {latestMessage.bodyText}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+      )}
+
       {orders.length > 0 && (
         <div className="mt-10 border border-black/10 p-6">
           <h2 className="font-editorial text-2xl text-[#111111]">Most Recent Order</h2>
@@ -147,7 +349,7 @@ export const AccountDashboardPage: React.FC = () => {
               </p>
             </div>
             <div className="flex items-center gap-4">
-              <span className="font-semibold tabular-nums">{formatINR(orders[0].totalInr)}</span>
+              <span className="font-semibold tabular-nums">{formatPrice(orders[0].totalInr)}</span>
               <Link
                 to={`/track-order?order=${encodeURIComponent(orders[0].orderNumber)}`}
                 className="border border-[#111111] px-4 py-2 text-xs font-medium uppercase tracking-wider"
@@ -163,23 +365,46 @@ export const AccountDashboardPage: React.FC = () => {
 };
 
 export const AccountOrdersPage: React.FC = () => {
-  const { apiFetch } = useStore();
+  const { user, authSource, apiFetch, formatPrice } = useStore();
+  const { loadCloudOrders } = useFirebase();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(authSource));
 
   useEffect(() => {
+    let active = true;
+    if (authSource === 'google' && user) {
+      setLoading(true);
+      (async () => {
+        try {
+          const cloudOrders = await loadCloudOrders(user.id);
+          if (active) setOrders(cloudOrders);
+        } finally {
+          if (active) setLoading(false);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }
+    if (authSource !== 'express') {
+      setLoading(false);
+      return;
+    }
     (async () => {
       try {
         const res = await apiFetch('/api/orders');
         if (res.ok) {
           const data = (await res.json()) as { orders: Order[] };
-          setOrders(data.orders || []);
+          if (active) setOrders(data.orders || []);
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
-  }, [apiFetch]);
+    return () => {
+      active = false;
+    };
+  }, [apiFetch, authSource, loadCloudOrders, user]);
 
   return (
     <AccountShell title="My Orders">
@@ -215,7 +440,7 @@ export const AccountOrdersPage: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <span className="text-sm font-semibold text-[#111111]">{order.status}</span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {formatINR(order.totalInr)}
+                    {formatPrice(order.totalInr)}
                   </span>
                   <Link
                     to={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
@@ -232,7 +457,7 @@ export const AccountOrdersPage: React.FC = () => {
                       {item.name} ({item.color}, {item.size}) × {item.quantity}
                     </span>
                     <span className="tabular-nums text-[#111111]">
-                      {formatINR(item.unitPriceInr * item.quantity)}
+                      {formatPrice(item.unitPriceInr * item.quantity)}
                     </span>
                   </li>
                 ))}
@@ -246,7 +471,8 @@ export const AccountOrdersPage: React.FC = () => {
 };
 
 export const AccountProfilePage: React.FC = () => {
-  const { user, setAuthSession, apiFetch, showToast } = useStore();
+  const { user, authSource, currency, setAuthSession, apiFetch, showToast } = useStore();
+  const { saveCloudProfile } = useFirebase();
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -256,10 +482,25 @@ export const AccountProfilePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPw, setSavingPw] = useState(false);
 
+  useEffect(() => {
+    if (user) {
+      setFullName(user.fullName);
+      setPhone(user.phone);
+    }
+  }, [user]);
+
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingProfile(true);
     try {
+      if (authSource === 'google' && user) {
+        await saveCloudProfile(user.id, { fullName, phone, preferredCurrency: currency });
+        setAuthSession({
+          user: { ...user, fullName: fullName.trim(), phone: phone.trim() },
+        });
+        showToast('Cloud profile updated.', 'success');
+        return;
+      }
       const res = await apiFetch('/api/account/profile', {
         method: 'PUT',
         body: JSON.stringify({ fullName, phone }),
@@ -271,6 +512,8 @@ export const AccountProfilePage: React.FC = () => {
         setAuthSession({ user: data.user });
         showToast('Profile information updated.', 'success');
       }
+    } catch {
+      showToast('Could not save profile changes.', 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -350,6 +593,15 @@ export const AccountProfilePage: React.FC = () => {
           </button>
         </form>
 
+        {authSource === 'google' ? (
+          <div className="border border-black/10 bg-[#F5F5F5] p-6 space-y-3">
+            <h2 className="font-editorial text-2xl text-[#111111]">Account Security</h2>
+            <p className="text-sm text-[#444444]">
+              Your account is authenticated through Google Sign-In. Manage your password and
+              two-step verification directly from your Google Account security settings.
+            </p>
+          </div>
+        ) : (
         <form onSubmit={handlePasswordChange} className="border border-black/10 p-6 space-y-4">
           <h2 className="font-editorial text-2xl text-[#111111]">Change Password</h2>
           <div>
@@ -399,13 +651,15 @@ export const AccountProfilePage: React.FC = () => {
             {savingPw ? 'Updating...' : 'Update Password'}
           </button>
         </form>
+        )}
       </div>
     </AccountShell>
   );
 };
 
 export const AccountAddressesPage: React.FC = () => {
-  const { user, addresses, setAddresses, apiFetch, showToast } = useStore();
+  const { user, authSource, currency, addresses, setAddresses, apiFetch, showToast } = useStore();
+  const { addCloudAddress, deleteCloudAddress } = useFirebase();
   const [label, setLabel] = useState('Home');
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -413,12 +667,45 @@ export const AccountAddressesPage: React.FC = () => {
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('');
   const [postalCode, setPostalCode] = useState('');
+  const [country, setCountry] = useState(() => getCountryByCurrency(currency).name);
   const [saving, setSaving] = useState(false);
+
+  const countryConfig = getCountryConfig(country);
 
   const handleAddAddress = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validatePhone(phone)) {
+      showToast('Please enter a valid phone number.', 'error');
+      return;
+    }
+    const postalCheck = validatePostalCode(postalCode, countryConfig.name);
+    if (!postalCheck.valid) {
+      showToast(postalCheck.message, 'error');
+      return;
+    }
+    const normalizedPostal = normalizePostalCodeForStorage(postalCode, countryConfig.name);
     setSaving(true);
     try {
+      if (authSource === 'google' && user) {
+        const created = await addCloudAddress(user.id, {
+          label,
+          fullName,
+          phone,
+          line1,
+          city,
+          state: stateName,
+          postalCode: normalizedPostal,
+          country: countryConfig.name,
+          isDefault: addresses.length === 0,
+        });
+        setAddresses((prev) => [...prev, created]);
+        setLine1('');
+        setCity('');
+        setStateName('');
+        setPostalCode('');
+        showToast('Address saved to your cloud account.', 'success');
+        return;
+      }
       const res = await apiFetch('/api/account/addresses', {
         method: 'POST',
         body: JSON.stringify({
@@ -428,7 +715,8 @@ export const AccountAddressesPage: React.FC = () => {
           line1,
           city,
           state: stateName,
-          postalCode,
+          postalCode: normalizedPostal,
+          country: countryConfig.name,
           isDefault: true,
         }),
       });
@@ -443,12 +731,24 @@ export const AccountAddressesPage: React.FC = () => {
         setPostalCode('');
         showToast('Address added to your profile.', 'success');
       }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save address.', 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (authSource === 'google' && user) {
+      try {
+        await deleteCloudAddress(user.id, id);
+        setAddresses((prev) => prev.filter((a) => a.id !== id));
+        showToast('Address removed.');
+      } catch {
+        showToast('Could not remove address.', 'error');
+      }
+      return;
+    }
     const res = await apiFetch(`/api/account/addresses/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = (await res.json()) as { addresses: Address[] };
@@ -480,6 +780,7 @@ export const AccountAddressesPage: React.FC = () => {
                   <p className="text-[#444444]">
                     {addr.city}, {addr.state} — {addr.postalCode}
                   </p>
+                  <p className="text-xs text-[#444444]">{addr.country || 'India'}</p>
                   <p className="mt-1 text-xs text-[#444444]">{addr.phone}</p>
                 </div>
                 <button
@@ -499,6 +800,18 @@ export const AccountAddressesPage: React.FC = () => {
           <h2 className="font-editorial text-2xl text-[#111111] flex items-center gap-2">
             <Plus className="h-4 w-4" /> Add Address
           </h2>
+          <select
+            aria-label="Country"
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            className="w-full border border-black/20 bg-white px-3 py-2 text-sm focus:outline-none"
+          >
+            {SHIPPING_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.name}>
+                {c.name} ({c.currency})
+              </option>
+            ))}
+          </select>
           <input
             type="text"
             required
@@ -543,7 +856,7 @@ export const AccountAddressesPage: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="State"
+              placeholder={countryConfig.stateLabel}
               value={stateName}
               onChange={(e) => setStateName(e.target.value)}
               className="w-full border border-black/20 bg-white px-3 py-2 text-sm focus:outline-none"
@@ -551,9 +864,9 @@ export const AccountAddressesPage: React.FC = () => {
           </div>
           <input
             type="text"
-            required
-            maxLength={6}
-            placeholder="PIN Code (6 digits)"
+            required={countryConfig.postalRequired}
+            maxLength={16}
+            placeholder={`${countryConfig.postalLabel} (${countryConfig.postalPlaceholder})`}
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value)}
             className="w-full border border-black/20 bg-white px-3 py-2 text-sm font-mono-num focus:outline-none"

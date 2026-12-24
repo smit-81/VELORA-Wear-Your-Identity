@@ -11,14 +11,21 @@ import {
   verifyPassword,
   type StoredUser,
 } from './src/server/store.ts';
+import { dispatchWelcomeEmail, getEmailProviderStatus } from './src/server/email.ts';
+import { getSoloProductImage } from './src/data/catalog.ts';
 import type { CartItem, DeliveryMethod, Order, PaymentMethod, Product } from './src/types/index.ts';
 import {
   calculateCartTotals,
-  DELIVERY_RATES,
+  getAvailableDeliveryMethods,
+  getCountryConfig,
+  getDeliveryEta,
   getEffectivePrice,
+  isSupportedCountry,
+  normalizePostalCodeForStorage,
   validateEmail,
   validatePasswordStrength,
   validatePhone,
+  validatePostalCode,
 } from './src/utils/commerce.ts';
 
 dotenv.config();
@@ -276,7 +283,7 @@ async function startServer() {
   });
 
   // ===================== AUTHENTICATION =====================
-  app.post('/api/auth/signup', (req, res) => {
+  app.post('/api/auth/signup', async (req, res) => {
     const { fullName, email, phone, password, confirmPassword, acceptTerms } = req.body ?? {};
     const cleanName = String(fullName ?? '').trim();
     const cleanEmail = String(email ?? '').trim().toLowerCase();
@@ -329,6 +336,17 @@ async function startServer() {
     };
 
     store.users.push(newUser);
+
+    const { logEntry, result: welcomeEmail } = await dispatchWelcomeEmail({
+      userId: newUser.id,
+      fullName: newUser.fullName,
+      email: newUser.email,
+      appUrl: process.env.APP_URL,
+    });
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
     saveStore();
 
     const token = signToken({
@@ -343,6 +361,7 @@ async function startServer() {
       addresses: newUser.addresses,
       cart: newUser.cart,
       wishlist: newUser.wishlist,
+      welcomeEmail,
     });
   });
 
@@ -503,6 +522,50 @@ async function startServer() {
     res.json({ user: sanitizeUser(user) });
   });
 
+  app.get('/api/account/messages', requireUser, (req: AuthedRequest, res) => {
+    const store = getStore();
+    const userId = req.user!.id;
+    const messages = store.emailLogs.filter((entry) => entry.userId === userId).slice(0, 20);
+    const provider = getEmailProviderStatus();
+    res.json({
+      messages,
+      providerStatus: {
+        configured: provider.configured,
+        provider: provider.provider,
+      },
+    });
+  });
+
+  app.post('/api/account/resend-welcome', requireUser, async (req: AuthedRequest, res) => {
+    const user = req.user!;
+    const store = getStore();
+    const latest = store.emailLogs.find((entry) => entry.userId === user.id && entry.type === 'welcome');
+    if (latest) {
+      const elapsedMs = Date.now() - new Date(latest.createdAt).getTime();
+      if (elapsedMs < 60_000) {
+        const waitSec = Math.ceil((60_000 - elapsedMs) / 1000);
+        res.status(429).json({
+          error: `Please wait ${waitSec} seconds before resending your welcome email.`,
+        });
+        return;
+      }
+    }
+
+    const { logEntry, result: welcomeEmail } = await dispatchWelcomeEmail({
+      userId: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      appUrl: process.env.APP_URL,
+    });
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
+    saveStore();
+
+    res.json({ welcomeEmail, messageEntry: logEntry });
+  });
+
   app.put('/api/account/password', requireUser, (req: AuthedRequest, res) => {
     const user = req.user!;
     const { currentPassword, newPassword, confirmPassword } = req.body ?? {};
@@ -530,10 +593,25 @@ async function startServer() {
 
   app.post('/api/account/addresses', requireUser, (req: AuthedRequest, res) => {
     const user = req.user!;
-    const { label, fullName, phone, line1, line2, city, state, postalCode, isDefault } =
+    const { label, fullName, phone, line1, line2, city, state, postalCode, country, isDefault } =
       req.body ?? {};
-    if (!fullName || !phone || !line1 || !city || !state || !postalCode) {
+    const requestedCountry = country ? String(country).trim() : 'India';
+    if (!isSupportedCountry(requestedCountry)) {
+      res.status(400).json({ error: 'Selected country is not currently supported for shipping.' });
+      return;
+    }
+    const countryConfig = getCountryConfig(requestedCountry);
+    if (!fullName || !phone || !line1 || !city || !state) {
       res.status(400).json({ error: 'Please complete all required address fields.' });
+      return;
+    }
+    if (!validatePhone(String(phone))) {
+      res.status(400).json({ error: 'Please enter a valid phone number.' });
+      return;
+    }
+    const postalCheck = validatePostalCode(String(postalCode ?? ''), countryConfig.name);
+    if (!postalCheck.valid) {
+      res.status(400).json({ error: postalCheck.message });
       return;
     }
     if (isDefault) {
@@ -548,8 +626,8 @@ async function startServer() {
       line2: line2 ? String(line2).trim() : '',
       city: String(city).trim(),
       state: String(state).trim(),
-      postalCode: String(postalCode).trim(),
-      country: 'India',
+      postalCode: normalizePostalCodeForStorage(String(postalCode ?? ''), countryConfig.name),
+      country: countryConfig.name,
       isDefault: Boolean(isDefault) || user.addresses.length === 0,
     };
     user.addresses.push(newAddr);
@@ -622,18 +700,35 @@ async function startServer() {
       res.status(400).json({ error: 'Please provide valid customer contact information.' });
       return;
     }
-    if (
-      !shippingAddress?.line1 ||
-      !shippingAddress?.city ||
-      !shippingAddress?.state ||
-      !shippingAddress?.postalCode
-    ) {
+    if (!shippingAddress?.line1 || !shippingAddress?.city || !shippingAddress?.state) {
       res.status(400).json({ error: 'Please complete your shipping address.' });
       return;
     }
+    const requestedCountry = shippingAddress?.country
+      ? String(shippingAddress.country).trim()
+      : 'India';
+    if (!isSupportedCountry(requestedCountry)) {
+      res.status(400).json({ error: 'Selected shipping country is not supported.' });
+      return;
+    }
+    const countryConfig = getCountryConfig(requestedCountry);
+    const postalCheck = validatePostalCode(
+      String(shippingAddress.postalCode ?? ''),
+      countryConfig.name,
+    );
+    if (!postalCheck.valid) {
+      res.status(400).json({ error: postalCheck.message });
+      return;
+    }
+    const normalizedPostal = normalizePostalCodeForStorage(
+      String(shippingAddress.postalCode ?? ''),
+      countryConfig.name,
+    );
 
-    const method: DeliveryMethod =
+    const allowedMethods = getAvailableDeliveryMethods(countryConfig.name);
+    const rawMethod: DeliveryMethod =
       deliveryMethod === 'express' || deliveryMethod === 'sameday' ? deliveryMethod : 'standard';
+    const method: DeliveryMethod = allowedMethods.includes(rawMethod) ? rawMethod : 'standard';
     const payMethod: PaymentMethod =
       paymentMethod === 'upi' ||
       paymentMethod === 'card' ||
@@ -701,8 +796,8 @@ async function startServer() {
         line2: shippingAddress.line2 ? String(shippingAddress.line2).trim() : '',
         city: String(shippingAddress.city).trim(),
         state: String(shippingAddress.state).trim(),
-        postalCode: String(shippingAddress.postalCode).trim(),
-        country: 'India',
+        postalCode: normalizedPostal,
+        country: countryConfig.name,
       },
       deliveryMethod: method,
       paymentMethod: payMethod,
@@ -718,8 +813,10 @@ async function startServer() {
       gstIncludedInr: totals.gstIncludedInr,
       totalInr: totals.totalInr,
       status: 'Confirmed',
-      estimatedDelivery: DELIVERY_RATES[method].eta,
-      trackingCode: `BD-IN-${Math.floor(10000000 + Math.random() * 89999999)}`,
+      estimatedDelivery: getDeliveryEta(method, countryConfig.name),
+      trackingCode: countryConfig.isDomestic
+        ? `BD-IN-${Math.floor(10000000 + Math.random() * 89999999)}`
+        : `VLR-${countryConfig.code}-${Math.floor(10000000 + Math.random() * 89999999)}`,
       items: resolvedItems,
       createdAt: now,
       updatedAt: now,
@@ -766,6 +863,7 @@ async function startServer() {
         totalInr: order.totalInr,
         shippingCity: order.shippingAddress.city,
         shippingState: order.shippingAddress.state,
+        shippingCountry: order.shippingAddress.country,
         items: order.items,
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,
@@ -881,6 +979,15 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  app.get('/api/admin/emails', requireAdmin, (_req, res) => {
+    const store = getStore();
+    const providerStatus = getEmailProviderStatus();
+    res.json({
+      providerStatus,
+      emails: store.emailLogs.slice(0, 100),
+    });
+  });
+
   app.get('/api/admin/dashboard', requireAdmin, (_req, res) => {
     const store = getStore();
     const totalSalesInr = store.orders
@@ -926,10 +1033,8 @@ async function startServer() {
     const store = getStore();
     const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const gender = body.gender === 'men' ? 'men' : 'women';
-    const defaultImg =
-      gender === 'men'
-        ? '/src/assets/images/editorial_men_collection_1797502088335.jpg'
-        : '/src/assets/images/editorial_women_collection_1797502088289.jpg';
+    const category = body.category || (gender === 'men' ? 'T-Shirts' : 'Dresses');
+    const defaultImg = getSoloProductImage(gender, category);
 
     const newProduct: Product = {
       id: `prod_${crypto.randomUUID().slice(0, 6)}`,
@@ -940,7 +1045,7 @@ async function startServer() {
       description: String(body.description || 'Crafted in our contemporary minimalist studio.'),
       materialAndCare: String(body.materialAndCare || '100% Organic Cotton. Cold gentle wash.'),
       gender,
-      category: body.category || (gender === 'men' ? 'T-Shirts' : 'Dresses'),
+      category,
       collectionTags: Array.isArray(body.collectionTags) ? body.collectionTags : ['new-arrivals'],
       priceInr: Math.round(priceInr),
       discountPriceInr:
@@ -955,8 +1060,8 @@ async function startServer() {
       images: [
         {
           url: String(body.imageUrl || defaultImg),
-          focalPosition: '50% 35%',
-          zoomScale: 1.15,
+          focalPosition: '50% 25%',
+          zoomScale: 1,
           label: 'Studio View',
         },
       ],

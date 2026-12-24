@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 import { ProductVisual } from '../components/ProductVisual.tsx';
 import { SeoHead } from '../components/SeoHead.tsx';
 import { useStore } from '../context/StoreContext.tsx';
-import { formatINR, getEffectivePrice } from '../utils/commerce.ts';
+import { getEffectivePrice } from '../utils/commerce.ts';
 
 export const WishlistPage: React.FC = () => {
-  const { products, wishlist, toggleWishlist, addToCart } = useStore();
+  const { products, wishlist, toggleWishlist, addToCart, formatPrice } = useStore();
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
 
   const savedProducts = products.filter((p) => wishlist.includes(p.id));
@@ -68,7 +68,7 @@ export const WishlistPage: React.FC = () => {
                     {product.name}
                   </Link>
                   <span className="mt-1 text-sm font-semibold text-[#111111] tabular-nums">
-                    {formatINR(getEffectivePrice(product))}
+                    {formatPrice(getEffectivePrice(product))}
                   </span>
 
                   <div className="mt-4 flex gap-2">

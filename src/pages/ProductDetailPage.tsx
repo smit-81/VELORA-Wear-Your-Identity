@@ -16,14 +16,28 @@ import { Link, useParams } from 'react-router-dom';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { ProductVisual } from '../components/ProductVisual.tsx';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import type { Product, Review } from '../types/index.ts';
-import { formatINR, getDiscountPercentage, getEffectivePrice } from '../utils/commerce.ts';
+import {
+  FREE_STANDARD_SHIPPING_THRESHOLD,
+  getDiscountPercentage,
+  getEffectivePrice,
+} from '../utils/commerce.ts';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { products, addToCart, toggleWishlist, isInWishlist, user, showToast, apiFetch } =
-    useStore();
+  const { firebaseUser, submitReviewCloud } = useFirebase();
+  const {
+    products,
+    addToCart,
+    toggleWishlist,
+    isInWishlist,
+    user,
+    showToast,
+    apiFetch,
+    formatPrice,
+  } = useStore();
 
   const [product, setProduct] = useState<Product | null>(() =>
     products.find((p) => p.slug === slug) ?? null,
@@ -174,6 +188,22 @@ export const ProductDetailPage: React.FC = () => {
       if (!res.ok || !data.review) {
         showToast(data.error || 'Could not post review.', 'error');
       } else {
+        if (firebaseUser?.emailVerified) {
+          try {
+            await submitReviewCloud(firebaseUser.uid, {
+              productId: product.id,
+              productName: product.name,
+              authorName: reviewName,
+              authorCity: reviewCity,
+              rating: reviewRating,
+              title: reviewTitle,
+              comment: reviewComment,
+              fitFeedback: reviewFit,
+            });
+          } catch {
+            // Non-blocking cloud sync fallback
+          }
+        }
         setReviews((prev) => [data.review!, ...prev]);
         setReviewTitle('');
         setReviewComment('');
@@ -210,39 +240,60 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Main Split */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-        {/* Left: Multi-Image Gallery */}
+        {/* Left: Product Photograph Gallery */}
         <div className="lg:col-span-7">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-            {/* Thumbnails */}
-            <div className="order-2 flex gap-3 sm:order-1 sm:col-span-2 sm:flex-col">
-              {product.images.map((img, idx) => (
-                <button
-                  key={`${img.url}-${idx}`}
-                  type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  className={`aspect-[3/4] w-20 sm:w-full overflow-hidden border transition-colors ${
-                    activeImageIdx === idx ? 'border-[#111111]' : 'border-black/10 opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <ProductVisual
-                    src={img.url}
-                    alt={`${product.name} — ${img.label}`}
-                    focalPosition={img.focalPosition}
-                    zoomScale={img.zoomScale || 1.05}
-                    hoverZoom={false}
-                    className="h-full w-full"
-                  />
-                </button>
-              ))}
-            </div>
+          {product.images.length > 1 ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+              {/* Thumbnails */}
+              <div className="order-2 flex gap-3 sm:order-1 sm:col-span-2 sm:flex-col">
+                {product.images.map((img, idx) => (
+                  <button
+                    key={`${img.url}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={`aspect-[3/4] w-20 sm:w-full overflow-hidden border transition-colors ${
+                      activeImageIdx === idx ? 'border-[#111111]' : 'border-black/10 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <ProductVisual
+                      src={img.url}
+                      alt={`${product.name} — ${img.label}`}
+                      focalPosition={img.focalPosition}
+                      zoomScale={img.zoomScale || 1}
+                      hoverZoom={false}
+                      className="h-full w-full"
+                    />
+                  </button>
+                ))}
+              </div>
 
-            {/* Primary Stage */}
-            <div className="group relative order-1 aspect-[3/4] w-full overflow-hidden bg-[#F5F5F5] sm:order-2 sm:col-span-10">
+              {/* Primary Stage */}
+              <div className="group relative order-1 aspect-[3/4] w-full overflow-hidden bg-[#F5F5F5] sm:order-2 sm:col-span-10">
+                <ProductVisual
+                  src={activeImg?.url || ''}
+                  alt={product.name}
+                  focalPosition={activeImg?.focalPosition}
+                  zoomScale={activeImg?.zoomScale || 1}
+                  className="h-full w-full"
+                />
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  aria-label="Zoom product photograph"
+                  className="absolute bottom-4 right-4 flex h-10 items-center gap-1.5 bg-white/95 px-3.5 text-xs font-medium text-[#111111] shadow-sm hover:bg-[#111111] hover:text-white transition-colors"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                  Zoom
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="group relative mx-auto aspect-[3/4] w-full max-w-[680px] overflow-hidden bg-[#F2F1EE]">
               <ProductVisual
                 src={activeImg?.url || ''}
                 alt={product.name}
-                focalPosition={activeImg?.focalPosition}
-                zoomScale={activeImg?.zoomScale || 1.05}
+                focalPosition={activeImg?.focalPosition || '50% 25%'}
+                zoomScale={1}
                 className="h-full w-full"
               />
               <button
@@ -255,7 +306,7 @@ export const ProductDetailPage: React.FC = () => {
                 Zoom
               </button>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right: Contiguous Purchase Module */}
@@ -284,12 +335,12 @@ export const ProductDetailPage: React.FC = () => {
             {/* Price */}
             <div className="mt-5 flex items-baseline gap-3 border-b border-black/10 pb-5 tabular-nums">
               <span className="text-2xl font-semibold text-[#111111]">
-                {formatINR(effectivePrice)}
+                {formatPrice(effectivePrice)}
               </span>
               {product.discountPriceInr && product.discountPriceInr < product.priceInr && (
                 <>
                   <span className="text-base text-[#444444] line-through">
-                    {formatINR(product.priceInr)}
+                    {formatPrice(product.priceInr)}
                   </span>
                   <span className="text-xs font-semibold text-[#111111]">
                     Save {discountPct}%
@@ -466,7 +517,8 @@ export const ProductDetailPage: React.FC = () => {
                   <div className="pb-4 space-y-2 text-sm text-[#444444]">
                     <p className="flex items-center gap-2">
                       <Truck className="h-4 w-4 text-[#111111]" />
-                      Complimentary Standard Delivery on orders over ₹4,999 (3–5 business days).
+                      Complimentary Standard Delivery on orders over{' '}
+                      {formatPrice(FREE_STANDARD_SHIPPING_THRESHOLD)} (3–5 business days).
                     </p>
                     <p>
                       Express 1–2 day air shipping & Same-Day Mumbai/Delhi concierge available at

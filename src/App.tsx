@@ -1,10 +1,12 @@
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { CartDrawer } from './components/CartDrawer.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { ToastContainer } from './components/ToastContainer.tsx';
+import { FirebaseProvider } from './context/FirebaseContext.tsx';
 import { StoreProvider } from './context/StoreContext.tsx';
 import {
   AccountAddressesPage,
@@ -40,11 +42,13 @@ import { WishlistPage } from './pages/WishlistPage.tsx';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <StoreProvider>
-        <div className="flex min-h-screen flex-col bg-white text-[#111111]">
-          <Navbar />
-          <main className="flex-1">
+    <ErrorBoundary>
+      <BrowserRouter>
+        <FirebaseProvider>
+          <StoreProvider>
+            <div className="flex min-h-screen flex-col bg-white text-[#111111]">
+              <Navbar />
+              <main className="flex-1">
             <Routes>
               {/* Main Pages */}
               <Route path="/" element={<HomePage />} />
@@ -167,9 +171,11 @@ export default function App() {
           <Footer />
           <CartDrawer />
           <SearchOverlay />
-          <ToastContainer />
-        </div>
-      </StoreProvider>
-    </BrowserRouter>
+              <ToastContainer />
+            </div>
+          </StoreProvider>
+        </FirebaseProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

@@ -158,6 +158,30 @@ export interface Order {
   updatedAt: string;
 }
 
+export type EmailDeliveryStatus = 'sent' | 'preview' | 'failed';
+export type EmailProvider = 'resend' | 'smtp' | 'none';
+
+export interface EmailLogEntry {
+  id: string;
+  userId: string;
+  toEmail: string;
+  toName: string;
+  subject: string;
+  previewText: string;
+  bodyText: string;
+  type: 'welcome';
+  status: EmailDeliveryStatus;
+  provider: EmailProvider;
+  statusMessage: string;
+  createdAt: string;
+}
+
+export interface WelcomeEmailResult {
+  status: EmailDeliveryStatus;
+  provider: EmailProvider;
+  message: string;
+}
+
 export interface FilterState {
   gender: 'all' | Gender;
   collection: 'all' | CollectionTag | 'sale';

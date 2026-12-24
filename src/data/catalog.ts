@@ -1336,6 +1336,36 @@ const extraSpecs: SeedSpec[] = [
   },
 ];
 
+export const SOLO_PRODUCT_IMAGES: Record<Gender, Partial<Record<ProductCategory, string>>> = {
+  men: {
+    'T-Shirts': '/src/assets/images/prod_men_tshirt_1798089324360.jpg',
+    Shirts: '/src/assets/images/prod_men_shirt_1798089323435.jpg',
+    Jeans: '/src/assets/images/prod_men_jeans_1798089323907.jpg',
+    Trousers: '/src/assets/images/prod_men_trousers_1798089325363.jpg',
+    Jackets: '/src/assets/images/prod_men_jacket_1798089322239.jpg',
+    Hoodies: '/src/assets/images/prod_men_hoodie_1798089325739.jpg',
+    Sneakers: '/src/assets/images/prod_sneakers_clean_1798089346877.jpg',
+  },
+  women: {
+    Dresses: '/src/assets/images/prod_women_dress_1798089344400.jpg',
+    Tops: '/src/assets/images/prod_women_top_1798089344000.jpg',
+    Jeans: '/src/assets/images/prod_women_jeans_1798089344342.jpg',
+    Trousers: '/src/assets/images/prod_women_trousers_1798089342859.jpg',
+    Jackets: '/src/assets/images/prod_women_jacket_1798089345149.jpg',
+    Skirts: '/src/assets/images/prod_women_skirt_1798089346755.jpg',
+    Handbags: '/src/assets/images/prod_women_handbag_1798089347647.jpg',
+  },
+};
+
+export function getSoloProductImage(gender: Gender, category: ProductCategory): string {
+  return (
+    SOLO_PRODUCT_IMAGES[gender]?.[category] ||
+    (gender === 'men'
+      ? '/src/assets/images/prod_men_tshirt_1798089324360.jpg'
+      : '/src/assets/images/prod_women_dress_1798089344400.jpg')
+  );
+}
+
 const allSpecs = [...specs, ...extraSpecs];
 
 export const INITIAL_PRODUCTS: Product[] = allSpecs.map((spec, index) => {
@@ -1360,7 +1390,14 @@ export const INITIAL_PRODUCTS: Product[] = allSpecs.map((spec, index) => {
     discountPriceInr: spec.discountPriceInr,
     sizes: spec.sizes,
     colors: spec.colors,
-    images: spec.images,
+    images: [
+      {
+        url: getSoloProductImage(spec.gender, spec.category),
+        focalPosition: '50% 25%',
+        zoomScale: 1,
+        label: 'Studio View',
+      },
+    ],
     rating: spec.rating,
     reviewCount: spec.reviewCount,
     stock: spec.stock,

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.tsx';
 import {
   calculateCartTotals,
-  formatINR,
   FREE_STANDARD_SHIPPING_THRESHOLD,
   getEffectivePrice,
 } from '../utils/commerce.ts';
@@ -18,6 +17,7 @@ export const CartDrawer: React.FC = () => {
     updateCartQuantity,
     removeFromCart,
     promoCode,
+    formatPrice,
   } = useStore();
 
   if (!isCartDrawerOpen) return null;
@@ -59,7 +59,7 @@ export const CartDrawer: React.FC = () => {
             <p className="text-xs text-[#444444]">
               {totals.freeShippingRemainingInr === 0
                 ? 'Complimentary Standard Atelier Delivery unlocked.'
-                : `Add ${formatINR(totals.freeShippingRemainingInr)} more for complimentary standard delivery.`}
+                : `Add ${formatPrice(totals.freeShippingRemainingInr)} more for complimentary standard delivery.`}
             </p>
             <div className="mt-2 h-1 w-full bg-black/10">
               <div
@@ -172,7 +172,7 @@ export const CartDrawer: React.FC = () => {
                         </div>
 
                         <span className="text-sm font-semibold text-[#111111] tabular-nums">
-                          {formatINR(unitPrice * item.quantity)}
+                          {formatPrice(unitPrice * item.quantity)}
                         </span>
                       </div>
                     </div>
@@ -189,7 +189,7 @@ export const CartDrawer: React.FC = () => {
             <div className="flex items-center justify-between text-sm">
               <span className="text-[#444444]">Subtotal</span>
               <span className="text-base font-semibold text-[#111111] tabular-nums">
-                {formatINR(totals.subtotalInr)}
+                {formatPrice(totals.subtotalInr)}
               </span>
             </div>
             <p className="text-xs text-[#444444]">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.tsx';
+import { CurrencySelector } from './CurrencySelector.tsx';
 
 const MEN_CATEGORIES = ['T-Shirts', 'Shirts', 'Jeans', 'Trousers', 'Jackets', 'Hoodies', 'Sneakers'];
 const WOMEN_CATEGORIES = ['Dresses', 'Tops', 'Jeans', 'Trousers', 'Jackets', 'Skirts', 'Handbags'];
@@ -192,6 +193,10 @@ export const Navbar: React.FC = () => {
 
         {/* Right Action Icons */}
         <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
+          <div className="hidden lg:block mr-1">
+            <CurrencySelector variant="navbar" />
+          </div>
+
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
@@ -263,6 +268,7 @@ export const Navbar: React.FC = () => {
               All Products
             </Link>
             <div className="border-t border-black/10 pt-4 flex flex-col space-y-3 text-sm text-[#444444]">
+              <CurrencySelector variant="mobile" />
               <Link to={user ? '/account' : '/signin'} onClick={() => setMobileMenuOpen(false)}>
                 {user ? `My Account (${user.fullName})` : 'Sign In / Create Account'}
               </Link>

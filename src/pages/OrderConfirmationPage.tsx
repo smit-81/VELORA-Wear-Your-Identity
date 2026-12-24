@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, PackageCheck, Truck } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useStore } from '../context/StoreContext.tsx';
 import type { Order } from '../types/index.ts';
-import { formatINR } from '../utils/commerce.ts';
 
 export const OrderConfirmationPage: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
+  const { formatPrice } = useStore();
   const location = useLocation();
   const stateOrder = (location.state as { order?: Order } | null)?.order ?? null;
   const [order, setOrder] = useState<Partial<Order> | null>(stateOrder);
@@ -72,6 +73,15 @@ export const OrderConfirmationPage: React.FC = () => {
               </div>
             </div>
 
+            {order.shippingAddress && (
+              <p className="text-xs text-[#444444]">
+                Shipping to:{' '}
+                <span className="font-medium text-[#111111]">
+                  {order.shippingAddress.city}, {order.shippingAddress.state} ({order.shippingAddress.country || 'India'})
+                </span>
+              </p>
+            )}
+
             {order.items && order.items.length > 0 && (
               <div className="border-t border-black/10 pt-5">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[#444444]">
@@ -87,7 +97,7 @@ export const OrderConfirmationPage: React.FC = () => {
                         </p>
                       </div>
                       <span className="font-semibold tabular-nums">
-                        {formatINR(item.unitPriceInr * item.quantity)}
+                        {formatPrice(item.unitPriceInr * item.quantity)}
                       </span>
                     </li>
                   ))}
@@ -98,7 +108,7 @@ export const OrderConfirmationPage: React.FC = () => {
             {typeof order.totalInr === 'number' && (
               <div className="flex justify-between border-t border-black/15 pt-4 text-base font-semibold text-[#111111] tabular-nums">
                 <span>Total Amount</span>
-                <span>{formatINR(order.totalInr)}</span>
+                <span>{formatPrice(order.totalInr)}</span>
               </div>
             )}
           </div>

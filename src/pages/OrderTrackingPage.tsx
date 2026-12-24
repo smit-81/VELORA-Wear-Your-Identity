@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Check, Package, Search, Truck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useStore } from '../context/StoreContext.tsx';
 import type { OrderItem, OrderStatus } from '../types/index.ts';
-import { formatINR } from '../utils/commerce.ts';
 
 interface TrackedOrder {
   orderNumber: string;
@@ -15,6 +15,7 @@ interface TrackedOrder {
   totalInr: number;
   shippingCity: string;
   shippingState: string;
+  shippingCountry?: string;
   items: OrderItem[];
   createdAt: string;
 }
@@ -28,6 +29,7 @@ const TIMELINE_STEPS: OrderStatus[] = [
 ];
 
 export const OrderTrackingPage: React.FC = () => {
+  const { formatPrice } = useStore();
   const [searchParams] = useSearchParams();
   const initialNum = searchParams.get('order') || 'VLR-2026-1042';
   const [query, setQuery] = useState(initialNum);
@@ -118,7 +120,8 @@ export const OrderTrackingPage: React.FC = () => {
                 {order.orderNumber}
               </h2>
               <p className="mt-1 text-xs text-[#444444]">
-                Destination: {order.shippingCity}, {order.shippingState} · Waybill:{' '}
+                Destination: {order.shippingCity}, {order.shippingState}
+                {order.shippingCountry ? `, ${order.shippingCountry}` : ''} · Waybill:{' '}
                 <span className="font-mono-num">{order.trackingCode}</span>
               </p>
             </div>
@@ -168,14 +171,14 @@ export const OrderTrackingPage: React.FC = () => {
                     {item.name} ({item.color}, Size {item.size}) × {item.quantity}
                   </span>
                   <span className="font-semibold tabular-nums">
-                    {formatINR(item.unitPriceInr * item.quantity)}
+                    {formatPrice(item.unitPriceInr * item.quantity)}
                   </span>
                 </li>
               ))}
             </ul>
             <div className="mt-4 flex justify-between border-t border-black/10 pt-4 text-sm font-semibold tabular-nums">
               <span>Order Total ({order.paymentStatus})</span>
-              <span>{formatINR(order.totalInr)}</span>
+              <span>{formatPrice(order.totalInr)}</span>
             </div>
           </div>
         </div>

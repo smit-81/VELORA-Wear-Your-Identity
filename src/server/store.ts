@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { INITIAL_PRODUCTS, INITIAL_REVIEWS } from '../data/catalog.ts';
+import { getSoloProductImage, INITIAL_PRODUCTS, INITIAL_REVIEWS } from '../data/catalog.ts';
 import type {
   Address,
   CartItem,
+  EmailLogEntry,
   Order,
   Product,
   Review,
@@ -36,6 +37,7 @@ export interface StoreState {
   reviews: Review[];
   newsletterEmails: string[];
   contacts: ContactSubmission[];
+  emailLogs: EmailLogEntry[];
   adminCredentialHash: string | null;
 }
 
@@ -129,6 +131,7 @@ function buildInitialStore(): StoreState {
     reviews: INITIAL_REVIEWS,
     newsletterEmails: [],
     contacts: [],
+    emailLogs: [],
     adminCredentialHash: null,
   };
 }
@@ -142,12 +145,33 @@ export function getStore(): StoreState {
     if (fs.existsSync(DATA_FILE)) {
       const raw = fs.readFileSync(DATA_FILE, 'utf8');
       const parsed = JSON.parse(raw) as Partial<StoreState>;
+      const LEGACY_COLLAGE_RE = /(hero_velora_campaign|editorial_men_collection|editorial_women_collection|studio_tops_knitwear|studio_bottoms_denim|studio_bags_footwear)/;
+      const migratedProducts =
+        Array.isArray(parsed.products) && parsed.products.length > 0
+          ? parsed.products.map((p) => {
+              const hasLegacy =
+                !Array.isArray(p.images) ||
+                p.images.length === 0 ||
+                p.images.some((img) => LEGACY_COLLAGE_RE.test(img.url || '')) ||
+                p.images.length > 1;
+              if (!hasLegacy) return p;
+              return {
+                ...p,
+                images: [
+                  {
+                    url: getSoloProductImage(p.gender, p.category),
+                    focalPosition: '50% 25%',
+                    zoomScale: 1,
+                    label: 'Studio View',
+                  },
+                ],
+              };
+            })
+          : INITIAL_PRODUCTS;
+
       cachedStore = {
         users: Array.isArray(parsed.users) ? parsed.users : [],
-        products:
-          Array.isArray(parsed.products) && parsed.products.length > 0
-            ? parsed.products
-            : INITIAL_PRODUCTS,
+        products: migratedProducts,
         orders: Array.isArray(parsed.orders) ? parsed.orders : buildInitialStore().orders,
         reviews:
           Array.isArray(parsed.reviews) && parsed.reviews.length > 0
@@ -155,9 +179,18 @@ export function getStore(): StoreState {
             : INITIAL_REVIEWS,
         newsletterEmails: Array.isArray(parsed.newsletterEmails) ? parsed.newsletterEmails : [],
         contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+        emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : [],
         adminCredentialHash:
           typeof parsed.adminCredentialHash === 'string' ? parsed.adminCredentialHash : null,
       };
+      if (
+        Array.isArray(parsed.products) &&
+        parsed.products.some(
+          (p, idx) => p.images?.[0]?.url !== migratedProducts[idx]?.images?.[0]?.url || (p.images?.length ?? 0) !== 1,
+        )
+      ) {
+        saveStore();
+      }
       return cachedStore;
     }
   } catch (err) {

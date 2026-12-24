@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.tsx';
-import { formatINR, getEffectivePrice } from '../utils/commerce.ts';
+import { getEffectivePrice } from '../utils/commerce.ts';
 import { ProductVisual } from './ProductVisual.tsx';
 
 const QUICK_TERMS = ['Silk Dress', 'Wool Overcoat', 'Selvedge Jeans', 'Leather Sneakers', 'Handbags'];
 
 export const SearchOverlay: React.FC = () => {
-  const { isSearchOpen, setIsSearchOpen, products } = useStore();
+  const { isSearchOpen, setIsSearchOpen, products, formatPrice } = useStore();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -120,7 +120,7 @@ export const SearchOverlay: React.FC = () => {
                     {product.name}
                   </span>
                   <span className="text-xs font-semibold text-[#111111] tabular-nums">
-                    {formatINR(getEffectivePrice(product))}
+                    {formatPrice(getEffectivePrice(product))}
                   </span>
                 </Link>
               ))}

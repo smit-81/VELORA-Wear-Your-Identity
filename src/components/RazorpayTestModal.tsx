@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CreditCard, Lock, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { useStore } from '../context/StoreContext.tsx';
 import { formatINR } from '../utils/commerce.ts';
 
 interface RazorpayTestModalProps {
@@ -21,6 +22,7 @@ export const RazorpayTestModal: React.FC<RazorpayTestModalProps> = ({
   onSuccess,
   onCancel,
 }) => {
+  const { currency, formatPrice } = useStore();
   const [tab, setTab] = useState<'upi' | 'card'>('upi');
   const [upiId, setUpiId] = useState('client@okaxis');
   const [cardNumber, setCardNumber] = useState('4111 1111 1111 1111');
@@ -57,7 +59,14 @@ export const RazorpayTestModal: React.FC<RazorpayTestModalProps> = ({
             <p className="mt-0.5 font-editorial text-2xl">VÉLORA Atelier</p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-lg font-semibold tabular-nums">{formatINR(amountInr)}</span>
+            <div className="text-right">
+              <span className="text-lg font-semibold tabular-nums">{formatPrice(amountInr)}</span>
+              {currency !== 'INR' && (
+                <p className="text-[10px] text-[#EAE4DA] tabular-nums">
+                  Settled as {formatINR(amountInr)}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={onCancel}
@@ -169,7 +178,7 @@ export const RazorpayTestModal: React.FC<RazorpayTestModalProps> = ({
               className="flex h-12 w-full items-center justify-center gap-2 bg-[#111111] text-xs font-medium tracking-wider uppercase text-white hover:bg-[#333333] disabled:opacity-60"
             >
               <Lock className="h-3.5 w-3.5" />
-              {processing ? 'Authorizing Test Payment...' : `Authorize ${formatINR(amountInr)}`}
+              {processing ? 'Authorizing Test Payment...' : `Authorize ${formatPrice(amountInr)}`}
             </button>
           </form>
 

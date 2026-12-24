@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import { validateEmail } from '../utils/commerce.ts';
+import { CurrencySelector } from './CurrencySelector.tsx';
 
 export const Footer: React.FC = () => {
   const { showToast } = useStore();
+  const { firebaseUser, subscribeNewsletterCloud } = useFirebase();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,6 +29,13 @@ export const Footer: React.FC = () => {
       if (!res.ok) {
         showToast(data.error || 'Could not subscribe right now.', 'error');
       } else {
+        if (firebaseUser?.emailVerified) {
+          try {
+            await subscribeNewsletterCloud(firebaseUser.uid, email);
+          } catch {
+            // Non-blocking cloud sync fallback
+          }
+        }
         showToast(data.message || 'Subscribed to VÉLORA dispatch.', 'success');
         setEmail('');
       }
@@ -124,8 +134,8 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-8 text-xs text-white/55 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} VÉLORA Atelier Pvt. Ltd. All rights reserved.</p>
-          <p>Mumbai · New Delhi · Bengaluru · Currency: INR (₹)</p>
+          <p>© {new Date().getFullYear()} VÉLORA Atelier Pvt. Ltd. All rights reserved. Mumbai · New Delhi · Bengaluru</p>
+          <CurrencySelector variant="footer" />
         </div>
       </div>
     </footer>

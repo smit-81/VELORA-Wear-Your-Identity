@@ -12,8 +12,8 @@ interface ProductVisualProps {
 export const ProductVisual: React.FC<ProductVisualProps> = ({
   src,
   alt,
-  focalPosition = '50% 45%',
-  zoomScale = 1.05,
+  focalPosition = '50% 25%',
+  zoomScale = 1,
   className = '',
   hoverZoom = true,
 }) => {
@@ -40,10 +40,10 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({
         onError={() => setFailed(true)}
         style={{
           objectPosition: focalPosition,
-          transform: `scale(${zoomScale})`,
+          transform: zoomScale !== 1 ? `scale(${zoomScale})` : undefined,
         }}
         className={`h-full w-full object-cover transition-transform duration-500 ease-atelier ${
-          hoverZoom ? 'group-hover:scale-[1.12]' : ''
+          hoverZoom ? 'group-hover:scale-[1.03]' : ''
         }`}
       />
     </div>

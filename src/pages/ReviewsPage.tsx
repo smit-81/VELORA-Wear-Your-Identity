@@ -1,28 +1,57 @@
 import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { INITIAL_REVIEWS } from '../data/catalog.ts';
 import type { Review } from '../types/index.ts';
 
 export const ReviewsPage: React.FC = () => {
+  const { loadCloudReviews } = useFirebase();
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all');
 
   useEffect(() => {
+    let active = true;
     (async () => {
+      let baseReviews: Review[] = INITIAL_REVIEWS;
       try {
         const res = await fetch('/api/reviews');
         if (res.ok) {
           const data = (await res.json()) as { reviews: Review[] };
           if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-            setReviews(data.reviews);
+            baseReviews = data.reviews;
           }
         }
       } catch {
         // Use initial reviews
       }
+
+      try {
+        const cloudReviews = await loadCloudReviews();
+        if (cloudReviews.length > 0) {
+          const seen = new Set(
+            baseReviews.map((r) => `${r.title.trim().toLowerCase()}::${r.authorName.trim().toLowerCase()}`),
+          );
+          const merged = [...baseReviews];
+          for (const cr of cloudReviews) {
+            const key = `${cr.title.trim().toLowerCase()}::${cr.authorName.trim().toLowerCase()}`;
+            if (!seen.has(key) && !merged.some((r) => r.id === cr.id)) {
+              merged.unshift(cr);
+              seen.add(key);
+            }
+          }
+          baseReviews = merged;
+        }
+      } catch {
+        // Non-blocking fallback if cloud reviews are empty or offline
+      }
+
+      if (active) setReviews(baseReviews);
     })();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [loadCloudReviews]);
 
   const filtered =
     ratingFilter === 'all' ? reviews : reviews.filter((r) => r.rating === ratingFilter);

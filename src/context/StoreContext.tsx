@@ -1,6 +1,13 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { INITIAL_PRODUCTS } from '../data/catalog.ts';
 import type { Address, CartItem, Product, UserProfile } from '../types/index.ts';
+import {
+  type CurrencyCode,
+  DEFAULT_CURRENCY,
+  formatCurrencyAmount,
+  isValidCurrencyCode,
+} from '../utils/currency.ts';
+import { useFirebase } from './FirebaseContext.tsx';
 
 interface ToastMessage {
   id: string;
@@ -13,6 +20,7 @@ interface StoreContextValue {
   productsLoading: boolean;
   refreshProducts: () => Promise<void>;
   user: UserProfile | null;
+  authSource: 'express' | 'google' | null;
   authLoading: boolean;
   authToken: string | null;
   addresses: Address[];
@@ -43,12 +51,16 @@ interface StoreContextValue {
   toasts: ToastMessage[];
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
+  currency: CurrencyCode;
+  setCurrency: (code: CurrencyCode) => void;
+  formatPrice: (amountInr: number) => string;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const GUEST_CART_KEY = 'velora_guest_cart_v1';
 const GUEST_WISHLIST_KEY = 'velora_guest_wishlist_v1';
+const CURRENCY_KEY = 'velora_currency_v1';
 
 function readStorageJson<T>(key: string, fallback: T): T {
   try {
@@ -61,11 +73,23 @@ function readStorageJson<T>(key: string, fallback: T): T {
 }
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const {
+    firebaseUser,
+    authReady,
+    signOutFirebase,
+    loadCloudUserData,
+    saveCloudCurrency,
+    syncCloudCart,
+    setCloudWishlistItem,
+  } = useFirebase();
+  const hydratedFirebaseUidRef = useRef<string | null>(null);
+
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [expressUser, setExpressUser] = useState<UserProfile | null>(null);
+  const [googleProfile, setGoogleProfile] = useState<UserProfile | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [expressAuthLoading, setExpressAuthLoading] = useState(true);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [cart, setCart] = useState<CartItem[]>(() => readStorageJson<CartItem[]>(GUEST_CART_KEY, []));
   const [wishlist, setWishlist] = useState<string[]>(() =>
@@ -75,6 +99,47 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
+    try {
+      const saved = localStorage.getItem(CURRENCY_KEY);
+      if (isValidCurrencyCode(saved)) return saved.toUpperCase() as CurrencyCode;
+    } catch {
+      // Ignore storage access errors
+    }
+    return DEFAULT_CURRENCY;
+  });
+
+  const user = expressUser ?? googleProfile;
+  const authSource: 'express' | 'google' | null = expressUser
+    ? 'express'
+    : googleProfile
+      ? 'google'
+      : null;
+  const authLoading = expressAuthLoading || !authReady;
+
+  const setCurrency = useCallback(
+    (code: CurrencyCode) => {
+      if (!isValidCurrencyCode(code)) return;
+      const normalized = code.toUpperCase() as CurrencyCode;
+      setCurrencyState(normalized);
+      try {
+        localStorage.setItem(CURRENCY_KEY, normalized);
+      } catch {
+        // Ignore storage quota issues
+      }
+      if (firebaseUser?.emailVerified) {
+        void saveCloudCurrency(firebaseUser.uid, normalized).catch(() => {
+          // Non-blocking background sync
+        });
+      }
+    },
+    [firebaseUser, saveCloudCurrency],
+  );
+
+  const formatPrice = useCallback(
+    (amountInr: number) => formatCurrencyAmount(amountInr, currency),
+    [currency],
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -143,7 +208,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           wishlist?: string[];
         };
         if (active && data.user) {
-          setUser(data.user);
+          setExpressUser(data.user);
           if (data.token) setAuthToken(data.token);
           if (Array.isArray(data.addresses)) setAddresses(data.addresses);
           if (Array.isArray(data.cart) && data.cart.length > 0) {
@@ -156,13 +221,79 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } catch {
         // Guest session
       } finally {
-        if (active) setAuthLoading(false);
+        if (active) setExpressAuthLoading(false);
       }
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  // Hydrate Google/Firestore cloud account data once per verified UID transition
+  useEffect(() => {
+    if (!authReady) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) {
+      hydratedFirebaseUidRef.current = null;
+      setGoogleProfile(null);
+      return;
+    }
+    if (hydratedFirebaseUidRef.current === firebaseUser.uid) return;
+    hydratedFirebaseUidRef.current = firebaseUser.uid;
+
+    let active = true;
+    (async () => {
+      const baseProfile: UserProfile = {
+        id: firebaseUser.uid,
+        fullName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'VÉLORA Client',
+        email: firebaseUser.email || '',
+        phone: firebaseUser.phoneNumber || '',
+        role: 'customer',
+        createdAt: firebaseUser.metadata.creationTime || new Date().toISOString(),
+      };
+      if (active) setGoogleProfile(baseProfile);
+
+      try {
+        const cloud = await loadCloudUserData(firebaseUser.uid);
+        if (!active) return;
+
+        if (cloud.privateInfo) {
+          setGoogleProfile({
+            ...baseProfile,
+            fullName: cloud.privateInfo.fullName || baseProfile.fullName,
+            email: cloud.privateInfo.email || baseProfile.email,
+            phone: cloud.privateInfo.phone || baseProfile.phone,
+          });
+          if (isValidCurrencyCode(cloud.privateInfo.preferredCurrency)) {
+            const normalized = cloud.privateInfo.preferredCurrency.toUpperCase() as CurrencyCode;
+            setCurrencyState(normalized);
+            try {
+              localStorage.setItem(CURRENCY_KEY, normalized);
+            } catch {
+              // Ignore storage issues
+            }
+          }
+        }
+
+        if (!expressUser) {
+          if (cloud.addresses.length > 0) {
+            setAddresses(cloud.addresses);
+          }
+          if (cloud.cart.length > 0) {
+            setCart((prev) => (prev.length > 0 ? prev : cloud.cart));
+          }
+          if (cloud.wishlist.length > 0) {
+            setWishlist((prev) => Array.from(new Set([...prev, ...cloud.wishlist])));
+          }
+        }
+      } catch {
+        // Keep basic Google session usable if cloud read fails temporarily
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [authReady, expressUser, firebaseUser, loadCloudUserData]);
 
   // Persist guest cart/wishlist locally
   useEffect(() => {
@@ -183,32 +314,48 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const syncCartRemote = useCallback(
     async (nextCart: CartItem[]) => {
-      if (!user) return;
-      try {
-        await apiFetch('/api/cart', {
-          method: 'PUT',
-          body: JSON.stringify({ items: nextCart }),
-        });
-      } catch {
-        // Non-blocking sync
+      if (expressUser) {
+        try {
+          await apiFetch('/api/cart', {
+            method: 'PUT',
+            body: JSON.stringify({ items: nextCart }),
+          });
+        } catch {
+          // Non-blocking sync
+        }
+      }
+      if (firebaseUser?.emailVerified) {
+        try {
+          await syncCloudCart(firebaseUser.uid, nextCart);
+        } catch {
+          // Non-blocking sync
+        }
       }
     },
-    [apiFetch, user],
+    [apiFetch, expressUser, firebaseUser, syncCloudCart],
   );
 
   const syncWishlistRemote = useCallback(
-    async (nextWishlist: string[]) => {
-      if (!user) return;
-      try {
-        await apiFetch('/api/wishlist', {
-          method: 'PUT',
-          body: JSON.stringify({ productIds: nextWishlist }),
-        });
-      } catch {
-        // Non-blocking sync
+    async (nextWishlist: string[], changedProductId?: string, saved?: boolean) => {
+      if (expressUser) {
+        try {
+          await apiFetch('/api/wishlist', {
+            method: 'PUT',
+            body: JSON.stringify({ productIds: nextWishlist }),
+          });
+        } catch {
+          // Non-blocking sync
+        }
+      }
+      if (firebaseUser?.emailVerified && changedProductId !== undefined && saved !== undefined) {
+        try {
+          await setCloudWishlistItem(firebaseUser.uid, changedProductId, saved);
+        } catch {
+          // Non-blocking sync
+        }
       }
     },
-    [apiFetch, user],
+    [apiFetch, expressUser, firebaseUser, setCloudWishlistItem],
   );
 
   const addToCart = useCallback(
@@ -309,7 +456,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setWishlist((prev) => {
         const exists = prev.includes(productId);
         const next = exists ? prev.filter((id) => id !== productId) : [...prev, productId];
-        void syncWishlistRemote(next);
+        void syncWishlistRemote(next, productId, !exists);
         showToast(
           exists
             ? `Removed ${productName ?? 'piece'} from wishlist`
@@ -335,7 +482,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       cart?: CartItem[];
       wishlist?: string[];
     }) => {
-      setUser(payload.user);
+      if (authSource === 'google' && payload.user && !payload.token) {
+        setGoogleProfile(payload.user);
+        return;
+      }
+      setExpressUser(payload.user);
       if (payload.token !== undefined) setAuthToken(payload.token);
       if (payload.addresses) setAddresses(payload.addresses);
       if (payload.user) {
@@ -354,7 +505,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
     },
-    [apiFetch, cart, wishlist],
+    [apiFetch, authSource, cart, wishlist],
   );
 
   const signOut = useCallback(async () => {
@@ -363,11 +514,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {
       // Clear local state regardless
     }
-    setUser(null);
+    try {
+      await signOutFirebase();
+    } catch {
+      // Clear local state regardless
+    }
+    hydratedFirebaseUidRef.current = null;
+    setExpressUser(null);
+    setGoogleProfile(null);
     setAuthToken(null);
     setAddresses([]);
     showToast('Signed out of your VÉLORA account');
-  }, [apiFetch, showToast]);
+  }, [apiFetch, showToast, signOutFirebase]);
 
   const value = useMemo<StoreContextValue>(
     () => ({
@@ -375,6 +533,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       productsLoading,
       refreshProducts,
       user,
+      authSource,
       authLoading,
       authToken,
       addresses,
@@ -399,12 +558,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       toasts,
       showToast,
       dismissToast,
+      currency,
+      setCurrency,
+      formatPrice,
     }),
     [
       products,
       productsLoading,
       refreshProducts,
       user,
+      authSource,
       authLoading,
       authToken,
       addresses,
@@ -425,6 +588,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       toasts,
       showToast,
       dismissToast,
+      currency,
+      setCurrency,
+      formatPrice,
     ],
   );
 

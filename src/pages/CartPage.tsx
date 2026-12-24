@@ -7,13 +7,19 @@ import { useStore } from '../context/StoreContext.tsx';
 import {
   calculateCartTotals,
   evaluatePromoDiscount,
-  formatINR,
   getEffectivePrice,
 } from '../utils/commerce.ts';
 
 export const CartPage: React.FC = () => {
-  const { cart, updateCartQuantity, removeFromCart, promoCode, setPromoCode, showToast } =
-    useStore();
+  const {
+    cart,
+    updateCartQuantity,
+    removeFromCart,
+    promoCode,
+    setPromoCode,
+    showToast,
+    formatPrice,
+  } = useStore();
   const [promoInput, setPromoInput] = useState(promoCode);
 
   const totals = calculateCartTotals(cart, 'standard', promoCode);
@@ -92,7 +98,7 @@ export const CartPage: React.FC = () => {
                         </p>
                       </div>
                       <p className="text-base font-semibold text-[#111111] tabular-nums">
-                        {formatINR(unit * item.quantity)}
+                        {formatPrice(unit * item.quantity)}
                       </p>
                     </div>
 
@@ -177,27 +183,27 @@ export const CartPage: React.FC = () => {
               <dl className="mt-6 space-y-3 border-t border-black/10 pt-5 text-sm tabular-nums">
                 <div className="flex justify-between">
                   <dt className="text-[#444444]">Subtotal</dt>
-                  <dd className="font-medium text-[#111111]">{formatINR(totals.subtotalInr)}</dd>
+                  <dd className="font-medium text-[#111111]">{formatPrice(totals.subtotalInr)}</dd>
                 </div>
                 {totals.promoDiscountInr > 0 && (
                   <div className="flex justify-between text-[#111111]">
                     <dt>Discount ({totals.appliedPromoCode})</dt>
-                    <dd>-{formatINR(totals.promoDiscountInr)}</dd>
+                    <dd>-{formatPrice(totals.promoDiscountInr)}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <dt className="text-[#444444]">Standard Delivery</dt>
                   <dd className="font-medium text-[#111111]">
-                    {totals.shippingInr === 0 ? 'Complimentary' : formatINR(totals.shippingInr)}
+                    {totals.shippingInr === 0 ? 'Complimentary' : formatPrice(totals.shippingInr)}
                   </dd>
                 </div>
                 <div className="flex justify-between text-xs text-[#444444]">
                   <dt>Estimated GST Included</dt>
-                  <dd>{formatINR(totals.gstIncludedInr)}</dd>
+                  <dd>{formatPrice(totals.gstIncludedInr)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-black/15 pt-4 text-base font-semibold text-[#111111]">
                   <dt>Total</dt>
-                  <dd>{formatINR(totals.totalInr)}</dd>
+                  <dd>{formatPrice(totals.totalInr)}</dd>
                 </div>
               </dl>
 

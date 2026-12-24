@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { ChevronDown, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import { HERO_CAMPAIGN_IMAGES } from '../data/catalog.ts';
 
 export const ContactPage: React.FC = () => {
   const { showToast } = useStore();
+  const { firebaseUser, submitContactCloud } = useFirebase();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('Sizing & Styling Consultation');
@@ -26,6 +28,13 @@ export const ContactPage: React.FC = () => {
       if (!res.ok) {
         showToast(data.error || 'Could not send message.', 'error');
       } else {
+        if (firebaseUser?.emailVerified) {
+          try {
+            await submitContactCloud(firebaseUser.uid, { name, email, subject, message });
+          } catch {
+            // Non-blocking cloud sync fallback
+          }
+        }
         showToast(data.message || 'Message received by our concierge.', 'success');
         setName('');
         setEmail('');
@@ -217,6 +226,10 @@ export const FaqPage: React.FC = () => {
       a: 'Mulberry silk garments should be steamed gently or dry-cleaned; Super 110s wool outerwear and pleated trousers should be dry-cleaned once per season and aired on wide cedar hangers.',
     },
     {
+      q: 'Can I browse prices in Dollars as well as Indian Rupees?',
+      a: 'Yes. Use the currency selector in the navigation bar or footer to view prices in Indian Rupees (INR ₹) or any supported global Dollar currency (including USD, CAD, AUD, SGD, NZD, HKD, TWD, and more). Display prices convert from INR using indicative reference rates, and final checkout settles in INR.',
+    },
+    {
       q: 'Which payment methods are supported?',
       a: 'We accept Razorpay (UPI, GPay, PhonePe, Netbanking, Credit & Debit Cards) as well as Cash on Delivery across serviceable PIN codes.',
     },
@@ -303,7 +316,7 @@ export const TermsPage: React.FC = () => (
     sections={[
       {
         heading: 'Orders & Pricing',
-        body: 'All prices are listed in Indian Rupees (INR ₹) inclusive of applicable GST. Orders are subject to stock availability and verification.',
+        body: 'Canonical store prices are listed in Indian Rupees (INR ₹) inclusive of applicable GST. Customers may toggle indicative price displays across Indian Rupees and global Dollar currencies; final payment authorization settles in INR. Orders are subject to stock availability and verification.',
       },
       {
         heading: 'Intellectual Property',

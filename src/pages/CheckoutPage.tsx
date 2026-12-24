@@ -4,15 +4,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ProductVisual } from '../components/ProductVisual.tsx';
 import { RazorpayTestModal } from '../components/RazorpayTestModal.tsx';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import type { DeliveryMethod, Order, PaymentMethod } from '../types/index.ts';
 import {
   calculateCartTotals,
   DELIVERY_RATES,
   formatINR,
+  getAvailableDeliveryMethods,
+  getCountryByCurrency,
+  getCountryConfig,
+  getDeliveryEta,
   getEffectivePrice,
+  normalizePostalCodeForStorage,
+  SHIPPING_COUNTRIES,
   validateEmail,
   validatePhone,
+  validatePostalCode,
 } from '../utils/commerce.ts';
 
 const STEPS = [
@@ -24,7 +32,9 @@ const STEPS = [
 ];
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, promoCode, user, addresses, clearCart, showToast, apiFetch } = useStore();
+  const { cart, promoCode, user, authSource, addresses, clearCart, showToast, apiFetch, currency, formatPrice } =
+    useStore();
+  const { saveCloudOrder, logUserNotification } = useFirebase();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
@@ -33,6 +43,9 @@ export const CheckoutPage: React.FC = () => {
   const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
 
   const defaultAddr = addresses.find((a) => a.isDefault) ?? addresses[0];
+  const [country, setCountry] = useState(
+    () => defaultAddr?.country || getCountryByCurrency(currency).name,
+  );
   const [line1, setLine1] = useState(defaultAddr?.line1 || '');
   const [line2, setLine2] = useState(defaultAddr?.line2 || '');
   const [city, setCity] = useState(defaultAddr?.city || '');
@@ -48,6 +61,9 @@ export const CheckoutPage: React.FC = () => {
   const [razorpayOpen, setRazorpayOpen] = useState(false);
   const [razorpayOrderId, setRazorpayOrderId] = useState('');
 
+  const countryConfig = getCountryConfig(country);
+  const availableMethods = getAvailableDeliveryMethods(countryConfig.name);
+
   useEffect(() => {
     if (user) {
       setCustomerName((v) => v || user.fullName);
@@ -55,13 +71,20 @@ export const CheckoutPage: React.FC = () => {
       setCustomerPhone((v) => v || user.phone);
     }
     if (defaultAddr && !line1) {
+      setCountry(defaultAddr.country || getCountryByCurrency(currency).name);
       setLine1(defaultAddr.line1);
       setLine2(defaultAddr.line2 || '');
       setCity(defaultAddr.city);
       setStateName(defaultAddr.state);
       setPostalCode(defaultAddr.postalCode);
     }
-  }, [user, defaultAddr, line1]);
+  }, [user, defaultAddr, line1, currency]);
+
+  useEffect(() => {
+    if (!availableMethods.includes(deliveryMethod)) {
+      setDeliveryMethod('standard');
+    }
+  }, [availableMethods, deliveryMethod]);
 
   const totals = calculateCartTotals(cart, deliveryMethod, promoCode);
 
@@ -94,13 +117,18 @@ export const CheckoutPage: React.FC = () => {
         return;
       }
       if (!validatePhone(customerPhone)) {
-        showToast('Please enter a valid 10-digit phone number.', 'error');
+        showToast('Please enter a valid mobile number (7–15 digits).', 'error');
         return;
       }
     }
     if (step === 2) {
-      if (!line1.trim() || !city.trim() || !stateName.trim() || !/^\d{6}$/.test(postalCode.trim())) {
-        showToast('Please enter a complete street address, city, state, and 6-digit PIN code.', 'error');
+      if (!line1.trim() || !city.trim() || !stateName.trim()) {
+        showToast(`Please enter your street address, city, and ${countryConfig.stateLabel.toLowerCase()}.`, 'error');
+        return;
+      }
+      const postalCheck = validatePostalCode(postalCode, countryConfig.name);
+      if (!postalCheck.valid) {
+        showToast(postalCheck.message, 'error');
         return;
       }
     }
@@ -115,6 +143,7 @@ export const CheckoutPage: React.FC = () => {
 
   const finalizeOrder = async (paymentRef?: string) => {
     setSubmitting(true);
+    const normalizedPostal = normalizePostalCodeForStorage(postalCode, countryConfig.name);
     try {
       const res = await apiFetch('/api/orders', {
         method: 'POST',
@@ -129,7 +158,8 @@ export const CheckoutPage: React.FC = () => {
             line2,
             city,
             state: stateName,
-            postalCode,
+            postalCode: normalizedPostal,
+            country: countryConfig.name,
           },
           deliveryMethod,
           paymentMethod,
@@ -147,6 +177,19 @@ export const CheckoutPage: React.FC = () => {
       if (!res.ok || !data.order) {
         showToast(data.error || 'Could not place order.', 'error');
         return;
+      }
+      if (authSource === 'google' && user) {
+        try {
+          await saveCloudOrder(user.id, data.order);
+          await logUserNotification(user.id, {
+            type: 'order_confirmation',
+            title: `Order Confirmed · ${data.order.orderNumber}`,
+            bodyText: `We have received your order of ${data.order.items.length} item(s). Estimated delivery: ${data.order.estimatedDelivery}.`,
+            referenceId: data.order.orderNumber,
+          });
+        } catch {
+          showToast('Order placed, though cloud history sync was delayed.', 'neutral');
+        }
       }
       clearCart();
       navigate(`/order-confirmation/${data.order.orderNumber}`, { state: { order: data.order } });
@@ -288,6 +331,7 @@ export const CheckoutPage: React.FC = () => {
                         key={addr.id}
                         type="button"
                         onClick={() => {
+                          setCountry(addr.country || 'India');
                           setLine1(addr.line1);
                           setLine2(addr.line2 || '');
                           setCity(addr.city);
@@ -300,11 +344,30 @@ export const CheckoutPage: React.FC = () => {
                         <p className="mt-1 text-[#444444]">
                           {addr.line1}, {addr.city} — {addr.postalCode}
                         </p>
+                        <p className="text-[11px] text-[#444444]">{addr.country || 'India'}</p>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
+
+              <div>
+                <label htmlFor="chk-country" className="block text-xs font-medium text-[#444444]">
+                  Country / Region *
+                </label>
+                <select
+                  id="chk-country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="mt-1.5 w-full border border-black/20 bg-white px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
+                >
+                  {SHIPPING_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.name} ({c.currency})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div>
                 <label htmlFor="chk-line1" className="block text-xs font-medium text-[#444444]">
@@ -315,7 +378,7 @@ export const CheckoutPage: React.FC = () => {
                   type="text"
                   value={line1}
                   onChange={(e) => setLine1(e.target.value)}
-                  placeholder="14 Pali Hill Residences, Bandra West"
+                  placeholder={countryConfig.isDomestic ? '14 Pali Hill Residences, Bandra West' : '350 Fifth Avenue, Suite 402'}
                   className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
                 />
               </div>
@@ -328,7 +391,7 @@ export const CheckoutPage: React.FC = () => {
                   type="text"
                   value={line2}
                   onChange={(e) => setLine2(e.target.value)}
-                  placeholder="Floor 4, Near Zig Zag Road"
+                  placeholder="Floor, unit, or landmark"
                   className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
                 />
               </div>
@@ -342,34 +405,34 @@ export const CheckoutPage: React.FC = () => {
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Mumbai"
+                    placeholder={countryConfig.isDomestic ? 'Mumbai' : 'City'}
                     className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label htmlFor="chk-state" className="block text-xs font-medium text-[#444444]">
-                    State *
+                    {countryConfig.stateLabel} *
                   </label>
                   <input
                     id="chk-state"
                     type="text"
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
-                    placeholder="Maharashtra"
+                    placeholder={countryConfig.statePlaceholder}
                     className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label htmlFor="chk-pin" className="block text-xs font-medium text-[#444444]">
-                    PIN Code *
+                    {countryConfig.postalLabel}{countryConfig.postalRequired ? ' *' : ''}
                   </label>
                   <input
                     id="chk-pin"
                     type="text"
-                    maxLength={6}
+                    maxLength={16}
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
-                    placeholder="400050"
+                    placeholder={countryConfig.postalPlaceholder}
                     className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm font-mono-num focus:border-[#111111] focus:outline-none"
                   />
                 </div>
@@ -380,7 +443,12 @@ export const CheckoutPage: React.FC = () => {
           {step === 3 && (
             <div className="space-y-4">
               <h2 className="font-editorial text-3xl text-[#111111]">3. Delivery Method</h2>
-              {(['standard', 'express', 'sameday'] as DeliveryMethod[]).map((method) => {
+              {!countryConfig.isDomestic && (
+                <p className="text-xs text-[#444444]">
+                  Shipping internationally to <span className="font-medium text-[#111111]">{countryConfig.name}</span>. Same-Day Concierge is available within Mumbai &amp; Delhi NCR only.
+                </p>
+              )}
+              {availableMethods.map((method) => {
                 const rate = DELIVERY_RATES[method];
                 const isFreeStandard =
                   method === 'standard' && totals.freeShippingRemainingInr === 0;
@@ -402,14 +470,20 @@ export const CheckoutPage: React.FC = () => {
                         className="mt-1 accent-[#111111]"
                       />
                       <div>
-                        <p className="text-sm font-semibold text-[#111111]">{rate.label}</p>
+                        <p className="text-sm font-semibold text-[#111111]">
+                          {countryConfig.isDomestic
+                            ? rate.label
+                            : method === 'express'
+                              ? 'International Air Express'
+                              : 'Tracked International Standard'}
+                        </p>
                         <p className="mt-0.5 text-xs text-[#444444]">
-                          Estimated arrival: {rate.eta}
+                          Estimated arrival: {getDeliveryEta(method, countryConfig.name)}
                         </p>
                       </div>
                     </div>
                     <span className="text-sm font-semibold text-[#111111] tabular-nums">
-                      {isFreeStandard ? 'Complimentary' : formatINR(rate.fee)}
+                      {isFreeStandard ? 'Complimentary' : formatPrice(rate.fee)}
                     </span>
                   </label>
                 );
@@ -524,8 +598,9 @@ export const CheckoutPage: React.FC = () => {
                   <p className="mt-1 text-[#444444]">{line1}</p>
                   {line2 && <p className="text-[#444444]">{line2}</p>}
                   <p className="text-[#444444]">
-                    {city}, {stateName} — {postalCode}
+                    {city}, {stateName} — {normalizePostalCodeForStorage(postalCode, countryConfig.name)}
                   </p>
+                  <p className="text-[#444444]">{countryConfig.name}</p>
                   <p className="mt-2 text-xs text-[#444444]">
                     {customerEmail} · {customerPhone}
                   </p>
@@ -537,7 +612,14 @@ export const CheckoutPage: React.FC = () => {
                   </p>
                   <p className="mt-2 flex items-center gap-2 font-semibold text-[#111111]">
                     <Truck className="h-4 w-4" />
-                    {DELIVERY_RATES[deliveryMethod].label}
+                    {countryConfig.isDomestic
+                      ? DELIVERY_RATES[deliveryMethod].label
+                      : deliveryMethod === 'express'
+                        ? 'International Air Express'
+                        : 'Tracked International Standard'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#444444]">
+                    ETA: {getDeliveryEta(deliveryMethod, countryConfig.name)}
                   </p>
                   <p className="mt-2 text-[#444444]">
                     Payment:{' '}
@@ -559,7 +641,7 @@ export const CheckoutPage: React.FC = () => {
                       </p>
                     </div>
                     <p className="font-semibold tabular-nums">
-                      {formatINR(getEffectivePrice(item) * item.quantity)}
+                      {formatPrice(getEffectivePrice(item) * item.quantity)}
                     </p>
                   </div>
                 ))}
@@ -608,8 +690,8 @@ export const CheckoutPage: React.FC = () => {
                 {submitting
                   ? 'Processing...'
                   : paymentMethod === 'cod'
-                  ? `Place COD Order (${formatINR(totals.totalInr)})`
-                  : `Pay & Place Order (${formatINR(totals.totalInr)})`}
+                  ? `Place COD Order (${formatPrice(totals.totalInr)})`
+                  : `Pay & Place Order (${formatPrice(totals.totalInr)})`}
               </button>
             )}
           </div>
@@ -644,7 +726,7 @@ export const CheckoutPage: React.FC = () => {
                     </p>
                   </div>
                   <span className="text-xs font-semibold text-[#111111] tabular-nums">
-                    {formatINR(getEffectivePrice(item) * item.quantity)}
+                    {formatPrice(getEffectivePrice(item) * item.quantity)}
                   </span>
                 </li>
               ))}
@@ -653,28 +735,33 @@ export const CheckoutPage: React.FC = () => {
             <dl className="mt-5 space-y-2.5 border-t border-black/10 pt-5 text-sm tabular-nums">
               <div className="flex justify-between">
                 <dt className="text-[#444444]">Subtotal</dt>
-                <dd className="text-[#111111]">{formatINR(totals.subtotalInr)}</dd>
+                <dd className="text-[#111111]">{formatPrice(totals.subtotalInr)}</dd>
               </div>
               {totals.promoDiscountInr > 0 && (
                 <div className="flex justify-between text-[#111111]">
                   <dt>Promo ({totals.appliedPromoCode})</dt>
-                  <dd>-{formatINR(totals.promoDiscountInr)}</dd>
+                  <dd>-{formatPrice(totals.promoDiscountInr)}</dd>
                 </div>
               )}
               <div className="flex justify-between">
                 <dt className="text-[#444444]">Shipping</dt>
                 <dd className="text-[#111111]">
-                  {totals.shippingInr === 0 ? 'Complimentary' : formatINR(totals.shippingInr)}
+                  {totals.shippingInr === 0 ? 'Complimentary' : formatPrice(totals.shippingInr)}
                 </dd>
               </div>
               <div className="flex justify-between text-xs text-[#444444]">
                 <dt>GST Included</dt>
-                <dd>{formatINR(totals.gstIncludedInr)}</dd>
+                <dd>{formatPrice(totals.gstIncludedInr)}</dd>
               </div>
               <div className="flex justify-between border-t border-black/15 pt-4 text-base font-semibold text-[#111111]">
                 <dt>Total Payable</dt>
-                <dd>{formatINR(totals.totalInr)}</dd>
+                <dd>{formatPrice(totals.totalInr)}</dd>
               </div>
+              {currency !== 'INR' && (
+                <p className="pt-1 text-[11px] text-[#444444]">
+                  Indicative display in {currency}. Payment settles at {formatINR(totals.totalInr)}.
+                </p>
+              )}
             </dl>
           </div>
         </aside>

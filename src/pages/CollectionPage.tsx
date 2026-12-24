@@ -47,7 +47,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({
   presetCollection = 'all',
   isSearchPage = false,
 }) => {
-  const { products } = useStore();
+  const { products, formatPrice } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -354,9 +354,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({
             <div className="mt-3 space-y-1.5 text-sm">
               {[
                 { label: 'All Prices', min: 0, max: 30000 },
-                { label: 'Under ₹4,000', min: 0, max: 3999 },
-                { label: '₹4,000 – ₹9,000', min: 4000, max: 9000 },
-                { label: '₹9,000 & Above', min: 9000, max: 30000 },
+                { label: `Under ${formatPrice(4000)}`, min: 0, max: 3999 },
+                { label: `${formatPrice(4000)} – ${formatPrice(9000)}`, min: 4000, max: 9000 },
+                { label: `${formatPrice(9000)} & Above`, min: 9000, max: 30000 },
               ].map((range) => {
                 const active = filters.minPrice === range.min && filters.maxPrice === range.max;
                 return (

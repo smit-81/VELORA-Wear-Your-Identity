@@ -1,0 +1,831 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed marker document granting administrator privileges for a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role label for the admin marker document."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin access was granted."
+        }
+      },
+      "required": ["role", "grantedAt"]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Non-PII display identity stored under users/{userId}/public/profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name for the customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "PII-isolated customer account record stored under users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified customer email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Optional customer phone number."
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217 currency code preference (INR or supported Dollar code)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "fullName", "email", "phone", "preferredCurrency", "createdAt", "updatedAt"]
+    },
+    "CartLineItem": {
+      "title": "CartLineItem",
+      "description": "Cloud-synced shopping bag line item scoped to a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the bag owner."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Product identifier."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product URL slug."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product display name."
+        },
+        "priceInr": {
+          "type": "number",
+          "description": "Base price in INR."
+        },
+        "discountPriceInr": {
+          "type": "number",
+          "description": "Optional discounted price in INR (nullable)."
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Selected size label."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Selected color name."
+        },
+        "colorHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 9,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Color swatch hex value."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Line item quantity between 1 and 10."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Product thumbnail image URL."
+        },
+        "focalPosition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "CSS object-position value for thumbnail cropping."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Product category name."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last cart update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "slug",
+        "name",
+        "priceInr",
+        "size",
+        "color",
+        "colorHex",
+        "quantity",
+        "imageUrl",
+        "focalPosition",
+        "category",
+        "updatedAt"
+      ]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved wishlist product reference for a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the wishlist owner."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Saved product identifier."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved."
+        }
+      },
+      "required": ["ownerId", "productId", "savedAt"]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "User-owned shipping address stored in the user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the address owner."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Address label such as Home or Office."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Recipient full name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 32,
+          "description": "Recipient phone number."
+        },
+        "line1": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Primary street address line."
+        },
+        "line2": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Optional apartment, suite, or landmark."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "City name."
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "State or province name."
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "description": "Postal or PIN code."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Country name."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether this is the default shipping address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "fullName",
+        "phone",
+        "line1",
+        "city",
+        "state",
+        "postalCode",
+        "country",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Authenticated client newsletter subscription record readable only by admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the subscriber."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Subscriber email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of subscription."
+        }
+      },
+      "required": ["ownerId", "email", "createdAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Cloud-synced immutable customer order record stored under users/{userId}/orders/{orderId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the ordering customer."
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Human-readable VÉLORA order number."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Customer full name at checkout."
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Customer contact email."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 32,
+          "description": "Customer contact phone number."
+        },
+        "shippingAddress": {
+          "type": "object",
+          "description": "Normalized domestic or international shipping address."
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["standard", "express", "sameday"],
+          "description": "Selected shipping tier."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["razorpay", "upi", "card", "cod"],
+          "description": "Selected payment method."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Paid", "Pending COD", "Failed"],
+          "description": "Payment authorization status."
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Gateway reference or COD marker."
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional applied promo code."
+        },
+        "subtotalInr": {
+          "type": "number",
+          "description": "Order subtotal in INR."
+        },
+        "discountInr": {
+          "type": "number",
+          "description": "Promo discount in INR."
+        },
+        "shippingInr": {
+          "type": "number",
+          "description": "Shipping fee in INR."
+        },
+        "gstIncludedInr": {
+          "type": "number",
+          "description": "GST component included in INR."
+        },
+        "totalInr": {
+          "type": "number",
+          "description": "Final order total in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Confirmed", "Packed", "Shipped", "Out for Delivery", "Delivered", "Cancelled"],
+          "description": "Initial order fulfillment status."
+        },
+        "estimatedDelivery": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Estimated delivery window label."
+        },
+        "trackingCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "description": "Courier tracking reference code."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded line items array (1 to 40 items)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderNumber",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "shippingAddress",
+        "deliveryMethod",
+        "paymentMethod",
+        "paymentStatus",
+        "paymentReference",
+        "subtotalInr",
+        "discountInr",
+        "shippingInr",
+        "gstIncludedInr",
+        "totalInr",
+        "status",
+        "estimatedDelivery",
+        "trackingCode",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Private customer notification record (welcome message, order confirmation, shipping update).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the recipient."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["welcome", "order_confirmation", "shipping_update"],
+          "description": "Notification category."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Short notification subject."
+        },
+        "bodyText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Notification message text."
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional related order number or entity ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": ["ownerId", "type", "title", "bodyText", "createdAt"]
+    },
+    "ProductCatalogItem": {
+      "title": "ProductCatalogItem",
+      "description": "Admin-managed storefront product document synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "URL-safe product slug."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Unique product SKU."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product display name."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Short product tagline."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["men", "women"],
+          "description": "Primary department."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Product category."
+        },
+        "priceInr": {
+          "type": "number",
+          "description": "Base price in INR."
+        },
+        "discountPriceInr": {
+          "type": "number",
+          "description": "Optional discounted price in INR (nullable)."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Current inventory stock count."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Aggregate rating 0..5."
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Total review count."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether featured on the storefront."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Primary product studio image URL."
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Bounded list of available sizes (max 15)."
+        },
+        "colors": {
+          "type": "array",
+          "description": "Bounded list of color names (max 12)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last catalog sync."
+        }
+      },
+      "required": [
+        "slug",
+        "sku",
+        "name",
+        "subtitle",
+        "gender",
+        "category",
+        "priceInr",
+        "stock",
+        "rating",
+        "reviewCount",
+        "featured",
+        "imageUrl",
+        "sizes",
+        "colors",
+        "updatedAt"
+      ]
+    },
+    "CustomerReview": {
+      "title": "CustomerReview",
+      "description": "Public non-PII client review for a product.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the author."
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reviewed product ID."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Reviewed product display name."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of the reviewer."
+        },
+        "authorCity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Reviewer city."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Review headline."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200,
+          "description": "Review body text."
+        },
+        "fitFeedback": {
+          "type": "string",
+          "enum": ["Runs Small", "True to Size", "Runs Large"],
+          "description": "Garment fit assessment."
+        },
+        "verifiedPurchase": {
+          "type": "boolean",
+          "description": "Whether linked to a verified buyer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "productName",
+        "authorName",
+        "authorCity",
+        "rating",
+        "title",
+        "comment",
+        "fitFeedback",
+        "verifiedPurchase",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Client concierge inquiry submitted via Contact Us; readable only by admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the sender."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Sender full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Sender email address."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Inquiry topic."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "description": "Inquiry details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"],
+          "description": "Ticket status managed by admins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "name", "email", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role marker documents. Client writes are forbidden; readable only by the matching admin or another admin."
+    },
+    "/users/{userId}/public/{docId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public non-PII user display profile (docId='profile')."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly owner/admin-only PII profile record (docId='info')."
+    },
+    "/users/{userId}/cart/{itemId}": {
+      "schema": { "$ref": "#/entities/CartLineItem" },
+      "description": "Per-user cloud-synced shopping bag line items."
+    },
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Per-user cloud-synced saved wishlist products."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Per-user private saved delivery addresses."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Per-user cloud-synced immutable order history records."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Per-user private notifications (welcome message, order confirmations, shipping notices)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductCatalogItem" },
+      "description": "Publicly readable product catalog synced by admins."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerReview" },
+      "description": "Publicly readable non-PII client product reviews; create requires verified auth matching ownerId."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Concierge inquiries; creation requires verified auth matching ownerId, reads and resolution restricted to admins."
+    },
+    "/newsletter/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscription records; creation requires verified auth matching ownerId, reads restricted to admins."
+    }
+  }
+}

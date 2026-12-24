@@ -2,11 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateCartTotals,
+  convertFromINR,
+  CURRENCIES,
   evaluatePromoDiscount,
   filterAndSortProducts,
+  filterCurrencies,
+  formatCurrencyAmount,
   formatINR,
   getDiscountPercentage,
   getEffectivePrice,
+  isValidCurrencyCode,
   validateEmail,
   validatePasswordStrength,
   validatePhone,
@@ -135,4 +140,35 @@ test('validation helpers validate email, phone, and password rules', () => {
   assert.equal(validatePhone('12345'), false);
   assert.equal(validatePasswordStrength('Velora2026').valid, true);
   assert.equal(validatePasswordStrength('short').valid, false);
+});
+
+test('currency module supports INR and all global Dollar currencies with distinct formatting', () => {
+  assert.ok(CURRENCIES.length >= 22);
+  assert.equal(isValidCurrencyCode('INR'), true);
+  assert.equal(isValidCurrencyCode('USD'), true);
+  assert.equal(isValidCurrencyCode('cad'), true);
+  assert.equal(isValidCurrencyCode('EUR'), false);
+
+  assert.equal(formatCurrencyAmount(11999, 'INR'), '₹11,999');
+  assert.equal(convertFromINR(10000, 'USD'), 119);
+  assert.equal(formatCurrencyAmount(10000, 'USD'), '$119.00');
+  assert.equal(formatCurrencyAmount(10000, 'CAD'), 'CA$165.00');
+  assert.equal(formatCurrencyAmount(10000, 'AUD'), 'A$184.00');
+  assert.equal(formatCurrencyAmount(10000, 'SGD'), 'S$160.00');
+  assert.equal(formatCurrencyAmount(10000, 'NZD'), 'NZ$201.00');
+  assert.equal(formatCurrencyAmount(10000, 'HKD'), 'HK$928.00');
+  assert.equal(formatCurrencyAmount(10000, 'TWD'), 'NT$3,860');
+  assert.equal(formatCurrencyAmount(10000, 'JMD'), 'J$18,700');
+  assert.equal(formatCurrencyAmount(10000, 'XCD'), 'EC$321.00');
+
+  // Unknown codes safely fall back to INR
+  assert.equal(formatCurrencyAmount(4999, 'UNKNOWN'), '₹4,999');
+
+  // Search matches by code, name, and keywords
+  const cadMatches = filterCurrencies('canadian');
+  assert.equal(cadMatches.length, 1);
+  assert.equal(cadMatches[0].code, 'CAD');
+
+  const dollarMatches = filterCurrencies('dollar');
+  assert.ok(dollarMatches.length >= 21);
 });

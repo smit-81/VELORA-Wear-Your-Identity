@@ -3,7 +3,7 @@ import { Heart, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext.tsx';
 import type { Product } from '../types/index.ts';
-import { formatINR, getDiscountPercentage, getEffectivePrice } from '../utils/commerce.ts';
+import { getDiscountPercentage, getEffectivePrice } from '../utils/commerce.ts';
 import { ProductVisual } from './ProductVisual.tsx';
 
 interface ProductCardProps {
@@ -11,7 +11,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { isInWishlist, toggleWishlist, addToCart } = useStore();
+  const { isInWishlist, toggleWishlist, addToCart, formatPrice } = useStore();
   const wishlisted = isInWishlist(product.id);
   const effectivePrice = getEffectivePrice(product);
   const discountPct = getDiscountPercentage(product.priceInr, product.discountPriceInr);
@@ -95,11 +95,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <div className="mt-0.5 flex items-center justify-between gap-3">
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-[15px] font-semibold text-[#111111]">
-              {formatINR(effectivePrice)}
+              {formatPrice(effectivePrice)}
             </span>
             {product.discountPriceInr && product.discountPriceInr < product.priceInr && (
               <span className="text-xs text-[#444444] line-through">
-                {formatINR(product.priceInr)}
+                {formatPrice(product.priceInr)}
               </span>
             )}
           </div>

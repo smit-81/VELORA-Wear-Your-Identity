@@ -19,6 +19,18 @@ export interface CartTotals {
   appliedPromoCode: string | null;
 }
 
+export {
+  convertFromINR,
+  CURRENCIES,
+  CURRENCY_GROUP_LABELS,
+  DEFAULT_CURRENCY,
+  filterCurrencies,
+  formatCurrencyAmount,
+  getCurrencyMeta,
+  isValidCurrencyCode,
+} from './currency.ts';
+export type { CurrencyCode, CurrencyDefinition, CurrencyGroup } from './currency.ts';
+
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -212,7 +224,7 @@ export function validateEmail(email: string): boolean {
 
 export function validatePhone(phone: string): boolean {
   const digits = phone.replace(/[\s\-()+]/g, '');
-  return /^\d{10,13}$/.test(digits);
+  return /^\d{7,15}$/.test(digits);
 }
 
 export function validatePasswordStrength(password: string): {
@@ -227,3 +239,15 @@ export function validatePasswordStrength(password: string): {
   }
   return { valid: true, message: 'Strong password' };
 }
+
+export {
+  getAvailableDeliveryMethods,
+  getCountryByCurrency,
+  getCountryConfig,
+  getDeliveryEta,
+  isSupportedCountry,
+  normalizePostalCodeForStorage,
+  SHIPPING_COUNTRIES,
+  validatePostalCode,
+} from './shipping.ts';
+export type { ShippingCountryConfig } from './shipping.ts';

@@ -612,7 +612,14 @@ service cloud.firestore {
           && incoming().status == 'Confirmed'
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
-        allow update: if false;
+        allow update: if isValidId(userId)
+          && isValidId(orderId)
+          && isAdmin()
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().status in ['Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled']
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(orderId) && isAdmin();
       }
 
@@ -714,6 +721,12 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+    // -------------------------------------------------------------------------
+    // Collection Group Query: Admin-Only Cross-User Order Visibility
+    // -------------------------------------------------------------------------
+    match /{path=**}/orders/{orderId} {
+      allow list: if isAdmin();
     }
   }
 }

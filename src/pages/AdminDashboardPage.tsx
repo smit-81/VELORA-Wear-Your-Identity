@@ -47,6 +47,8 @@ export const AdminDashboardPage: React.FC = () => {
     signInWithGoogle,
     syncCatalogToCloud,
     loadCloudAdminSnapshot,
+    loadAllCloudOrders,
+    updateCloudOrderStatus,
     resolveContactMessageCloud,
   } = useFirebase();
   const [statusLoading, setStatusLoading] = useState(true);
@@ -61,11 +63,24 @@ export const AdminDashboardPage: React.FC = () => {
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [emailData, setEmailData] = useState<{
     providerStatus: { configured: boolean; provider: EmailProvider; fromAddress: string };
+    smtpDiagnostics?: {
+      host: string;
+      port: number;
+      user: string;
+      userSource?: 'env' | 'default';
+      passLength: number;
+      isLikelyAppPassword: boolean;
+      hint: string;
+    };
     emails: EmailLogEntry[];
   } | null>(null);
   const [cloudSnapshot, setCloudSnapshot] = useState<CloudAdminSnapshot | null>(null);
+  const [cloudOrders, setCloudOrders] = useState<Order[]>([]);
+  const [cloudOrdersLoading, setCloudOrdersLoading] = useState(false);
   const [cloudLoading, setCloudLoading] = useState(false);
   const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [resendingOrderId, setResendingOrderId] = useState<string | null>(null);
+  const [testEmailTo, setTestEmailTo] = useState('velora.official767@gmail.com');
 
   // Add/Edit Product form
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,7 +100,15 @@ export const AdminDashboardPage: React.FC = () => {
       if (typeof init.body === 'string' && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
-      return fetch(url, { ...init, headers, credentials: 'include' });
+      const res = await fetch(url, { ...init, headers, credentials: 'include' });
+      if (url !== '/api/admin/logout' && (res.status === 401 || res.status === 403)) {
+        setAdminToken(null);
+        setIsAuthed(false);
+        setData(null);
+        setEmailData(null);
+        setAuthError('Your admin session expired. Please enter your admin passcode again.');
+      }
+      return res;
     },
     [adminToken],
   );
@@ -102,6 +125,15 @@ export const AdminDashboardPage: React.FC = () => {
     if (mailRes.ok) {
       const mailPayload = (await mailRes.json()) as {
         providerStatus: { configured: boolean; provider: EmailProvider; fromAddress: string };
+        smtpDiagnostics?: {
+          host: string;
+          port: number;
+          user: string;
+          userSource?: 'env' | 'default';
+          passLength: number;
+          isLikelyAppPassword: boolean;
+          hint: string;
+        };
         emails: EmailLogEntry[];
       };
       setEmailData(mailPayload);
@@ -109,22 +141,23 @@ export const AdminDashboardPage: React.FC = () => {
   }, [adminFetch]);
 
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const res = await fetch('/api/admin/bootstrap-status', { credentials: 'include' });
-        if (res.ok) {
+        if (res.ok && active) {
           const st = (await res.json()) as { claimed: boolean; isAuthenticated: boolean };
           setClaimed(st.claimed);
           setIsAuthed(st.isAuthenticated);
-          if (st.isAuthenticated) {
-            await loadDashboard();
-          }
         }
       } finally {
-        setStatusLoading(false);
+        if (active) setStatusLoading(false);
       }
     })();
-  }, [loadDashboard]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,14 +226,168 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  const handleOrderStatusChange = async (orderId: string, status: OrderStatus) => {
-    const res = await adminFetch(`/api/admin/orders/${orderId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
-      showToast(`Order status updated to ${status}.`, 'success');
+  const refreshCloudOrders = useCallback(async () => {
+    if (!isFirebaseAdmin) return;
+    setCloudOrdersLoading(true);
+    try {
+      const orders = await loadAllCloudOrders();
+      setCloudOrders(orders);
+    } catch {
+      showToast('Could not load cloud orders from Firestore.', 'error');
+    } finally {
+      setCloudOrdersLoading(false);
+    }
+  }, [isFirebaseAdmin, loadAllCloudOrders, showToast]);
+
+  useEffect(() => {
+    if (isAuthed && isFirebaseAdmin) {
+      void refreshCloudOrders();
+    } else if (!isFirebaseAdmin) {
+      setCloudOrders([]);
+    }
+  }, [isAuthed, isFirebaseAdmin, refreshCloudOrders]);
+
+  const mergedOrders = React.useMemo(() => {
+    const serverByNum = new Map<string, Order>();
+    for (const o of data?.orders ?? []) {
+      serverByNum.set(o.orderNumber.toUpperCase(), o);
+    }
+    const cloudByNum = new Map<string, Order>();
+    for (const o of cloudOrders) {
+      cloudByNum.set(o.orderNumber.toUpperCase(), o);
+    }
+    const allKeys = new Set<string>([...serverByNum.keys(), ...cloudByNum.keys()]);
+    const result: (Order & {
+      source: 'synced' | 'cloud' | 'server';
+      serverId?: string;
+      cloudId?: string;
+      cloudOwnerId?: string;
+    })[] = [];
+    for (const key of allKeys) {
+      const srv = serverByNum.get(key);
+      const cld = cloudByNum.get(key);
+      if (srv && cld) {
+        const srvTs = new Date(srv.updatedAt || srv.createdAt).getTime();
+        const cldTs = new Date(cld.updatedAt || cld.createdAt).getTime();
+        const base = cldTs >= srvTs ? cld : srv;
+        result.push({
+          ...base,
+          source: 'synced',
+          serverId: srv.id,
+          cloudId: cld.id,
+          cloudOwnerId: cld.userId || undefined,
+        });
+      } else if (cld) {
+        result.push({
+          ...cld,
+          source: 'cloud',
+          cloudId: cld.id,
+          cloudOwnerId: cld.userId || undefined,
+        });
+      } else if (srv) {
+        result.push({
+          ...srv,
+          source: 'server',
+          serverId: srv.id,
+        });
+      }
+    }
+    return result.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [data?.orders, cloudOrders]);
+
+  const computedTotalSalesInr = React.useMemo(
+    () =>
+      mergedOrders
+        .filter((o) => o.status !== 'Cancelled')
+        .reduce((sum, o) => sum + o.totalInr, 0),
+    [mergedOrders],
+  );
+
+  const computedCategorySales = React.useMemo(() => {
+    const map: Record<string, number> = {};
+    const products = data?.products ?? [];
+    for (const order of mergedOrders) {
+      for (const item of order.items) {
+        const prod = products.find((p) => p.id === item.productId);
+        const cat = prod?.category || 'Atelier';
+        map[cat] = (map[cat] ?? 0) + item.unitPriceInr * item.quantity;
+      }
+    }
+    return map;
+  }, [mergedOrders, data?.products]);
+
+  const handleOrderStatusChange = async (
+    order: {
+      id: string;
+      orderNumber: string;
+      serverId?: string;
+      cloudId?: string;
+      cloudOwnerId?: string;
+    },
+    status: OrderStatus,
+  ) => {
+    let updatedAny = false;
+    let failedCloud = false;
+
+    if (order.serverId) {
+      const res = await adminFetch(`/api/admin/orders/${order.serverId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) updatedAny = true;
+    }
+
+    if (order.cloudId && order.cloudOwnerId && isFirebaseAdmin) {
+      try {
+        await updateCloudOrderStatus(order.cloudOwnerId, order.cloudId, status);
+        updatedAny = true;
+      } catch {
+        failedCloud = true;
+      }
+    }
+
+    if (failedCloud && !updatedAny) {
+      showToast('Could not update cloud order status. Please try again.', 'error');
+      return;
+    }
+    if (updatedAny) {
+      showToast(`Order ${order.orderNumber} updated to ${status}.`, 'success');
+      if (order.serverId) await loadDashboard();
+      if (order.cloudId && isFirebaseAdmin) await refreshCloudOrders();
+    }
+  };
+
+  const handleResendOrderEmail = async (order: Order) => {
+    setResendingOrderId(order.id);
+    try {
+      const res = await adminFetch(
+        `/api/admin/orders/${encodeURIComponent(order.id)}/resend-email`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ order }),
+        },
+      );
+      const payload = (await res.json()) as {
+        result?: { status: string; message: string };
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast(payload.error || 'Could not resend order email.', 'error');
+      } else if (payload.result?.status === 'sent') {
+        showToast(`Order details emailed to ${order.customerEmail}.`, 'success');
+      } else if (payload.result?.status === 'failed') {
+        showToast(payload.result.message || 'SMTP delivery failed.', 'error');
+      } else {
+        showToast(payload.result?.message || 'Prepared in preview mode.', 'neutral');
+      }
+      if (res.status === 401 || res.status === 403) return;
       await loadDashboard();
+    } catch {
+      showToast('Network error while resending order email.', 'error');
+    } finally {
+      setResendingOrderId(null);
     }
   };
 
@@ -209,20 +396,22 @@ export const AdminDashboardPage: React.FC = () => {
     setIsAuthed(false);
     setAdminToken(null);
     setData(null);
+    setEmailData(null);
+    setAuthError(null);
   };
 
   const refreshCloudSnapshot = useCallback(async () => {
     if (!isFirebaseAdmin) return;
     setCloudLoading(true);
     try {
-      const snap = await loadCloudAdminSnapshot();
+      const [snap] = await Promise.all([loadCloudAdminSnapshot(), refreshCloudOrders()]);
       setCloudSnapshot(snap);
     } catch {
       showToast('Could not load cloud database snapshot.', 'error');
     } finally {
       setCloudLoading(false);
     }
-  }, [isFirebaseAdmin, loadCloudAdminSnapshot, showToast]);
+  }, [isFirebaseAdmin, loadCloudAdminSnapshot, refreshCloudOrders, showToast]);
 
   useEffect(() => {
     if (isAuthed && tab === 'database' && isFirebaseAdmin) {
@@ -323,9 +512,7 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  const maxCatSale = data
-    ? Math.max(1, ...Object.values(data.categorySales))
-    : 1;
+  const maxCatSale = Math.max(1, ...Object.values(computedCategorySales));
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 sm:py-14">
@@ -355,13 +542,13 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="border border-black/10 bg-[#F5F5F5] p-5">
             <p className="text-xs uppercase tracking-wider text-[#444444]">Total Sales</p>
             <p className="mt-2 font-editorial text-3xl text-[#111111] tabular-nums">
-              {formatPrice(data.kpis.totalSalesInr)}
+              {formatPrice(computedTotalSalesInr)}
             </p>
           </div>
           <div className="border border-black/10 bg-[#F5F5F5] p-5">
             <p className="text-xs uppercase tracking-wider text-[#444444]">Total Orders</p>
             <p className="mt-2 font-editorial text-3xl text-[#111111] tabular-nums">
-              {data.kpis.totalOrders}
+              {mergedOrders.length}
             </p>
           </div>
           <div className="border border-black/10 bg-[#F5F5F5] p-5">
@@ -414,7 +601,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="lg:col-span-7 border border-black/10 p-6">
             <h2 className="font-editorial text-2xl text-[#111111]">Revenue by Category</h2>
             <div className="mt-6 space-y-4">
-              {Object.entries(data.categorySales).map(([cat, amount]) => {
+              {Object.entries(computedCategorySales).map(([cat, amount]) => {
                 const widthPct = Math.max(8, Math.round((amount / maxCatSale) * 100));
                 return (
                   <div key={cat}>
@@ -640,58 +827,124 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {data && tab === 'orders' && (
-        <div className="mt-8 overflow-x-auto border border-black/10">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-black/15 bg-[#F5F5F5] text-[#444444] uppercase">
-              <tr>
-                <th className="p-4">Order ID</th>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Items</th>
-                <th className="p-4">Payment</th>
-                <th className="p-4">Total</th>
-                <th className="p-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/10">
-              {data.orders.map((order) => (
-                <tr key={order.id}>
-                  <td className="p-4 font-mono-num font-semibold text-[#111111]">
-                    {order.orderNumber}
-                  </td>
-                  <td className="p-4">
-                    <p className="font-medium text-[#111111]">{order.customerName}</p>
-                    <p className="text-[#444444]">{order.customerEmail}</p>
-                  </td>
-                  <td className="p-4 tabular-nums">{order.items.length} pcs</td>
-                  <td className="p-4">{order.paymentStatus}</td>
-                  <td className="p-4 font-semibold tabular-nums">{formatPrice(order.totalInr)}</td>
-                  <td className="p-4">
-                    <select
-                      aria-label={`Status for ${order.orderNumber}`}
-                      value={order.status}
-                      onChange={(e) =>
-                        handleOrderStatusChange(order.id, e.target.value as OrderStatus)
-                      }
-                      className="border border-black/20 bg-white px-2.5 py-1.5 text-xs focus:outline-none"
-                    >
-                      {[
-                        'Confirmed',
-                        'Packed',
-                        'Shipped',
-                        'Out for Delivery',
-                        'Delivered',
-                        'Cancelled',
-                      ].map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+        <div className="mt-8 space-y-4">
+          <div className="flex flex-col gap-3 border border-black/10 bg-[#F5F5F5] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#111111]">
+                {isFirebaseAdmin
+                  ? `Showing ${mergedOrders.length} orders (${cloudOrders.length} synced from Cloud Database)`
+                  : 'Cloud orders are not loaded yet'}
+              </p>
+              <p className="mt-0.5 text-xs text-[#444444]">
+                {isFirebaseAdmin
+                  ? `Connected as ${firebaseUser?.email}. Status changes update both server and customer account tracking.`
+                  : `Sign in with Google Admin (${FIREBASE_ADMIN_EMAIL}) to display all customer orders stored in Firestore.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!isFirebaseAdmin ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await signInWithGoogle(currency);
+                    } catch {
+                      showToast('Google sign-in was cancelled or blocked.', 'error');
+                    }
+                  }}
+                  className="inline-flex h-9 items-center gap-2 bg-[#111111] px-4 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  Connect Google Admin
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={cloudOrdersLoading}
+                  onClick={() => void Promise.all([loadDashboard(), refreshCloudOrders()])}
+                  className="inline-flex h-9 items-center gap-2 border border-black/20 bg-white px-4 text-xs font-medium uppercase tracking-wider text-[#111111] hover:border-[#111111] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${cloudOrdersLoading ? 'animate-spin' : ''}`} />
+                  Refresh Orders
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto border border-black/10">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-black/15 bg-[#F5F5F5] text-[#444444] uppercase">
+                <tr>
+                  <th className="p-4">Order ID</th>
+                  <th className="p-4">Customer</th>
+                  <th className="p-4">Items</th>
+                  <th className="p-4">Payment</th>
+                  <th className="p-4">Total</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Email</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-black/10">
+                {mergedOrders.map((order) => (
+                  <tr key={`${order.orderNumber}-${order.id}`}>
+                    <td className="p-4">
+                      <p className="font-mono-num font-semibold text-[#111111]">
+                        {order.orderNumber}
+                      </p>
+                      <p className="mt-0.5 text-[10px] uppercase tracking-wider text-[#666666]">
+                        {order.source === 'synced'
+                          ? 'Cloud + Server'
+                          : order.source === 'cloud'
+                          ? 'Cloud'
+                          : 'Server'}
+                      </p>
+                    </td>
+                    <td className="p-4">
+                      <p className="font-medium text-[#111111]">{order.customerName}</p>
+                      <p className="text-[#444444]">{order.customerEmail}</p>
+                    </td>
+                    <td className="p-4 tabular-nums">{order.items.length} pcs</td>
+                    <td className="p-4">{order.paymentStatus}</td>
+                    <td className="p-4 font-semibold tabular-nums">{formatPrice(order.totalInr)}</td>
+                    <td className="p-4">
+                      <select
+                        aria-label={`Status for ${order.orderNumber}`}
+                        value={order.status}
+                        onChange={(e) =>
+                          void handleOrderStatusChange(order, e.target.value as OrderStatus)
+                        }
+                        className="border border-black/20 bg-white px-2.5 py-1.5 text-xs focus:outline-none"
+                      >
+                        {[
+                          'Confirmed',
+                          'Packed',
+                          'Shipped',
+                          'Out for Delivery',
+                          'Delivered',
+                          'Cancelled',
+                        ].map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="p-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        disabled={resendingOrderId === order.id}
+                        onClick={() => void handleResendOrderEmail(order)}
+                        className="inline-flex items-center gap-1.5 border border-black/20 bg-white px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#111111] hover:border-[#111111] disabled:opacity-50"
+                      >
+                        <Mail className="h-3 w-3" />
+                        {resendingOrderId === order.id ? 'Sending...' : 'Resend'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -733,7 +986,7 @@ export const AdminDashboardPage: React.FC = () => {
       )}
       {tab === 'emails' && (
         <div className="mt-8 space-y-6">
-          <div className="border border-black/10 bg-[#F5F5F5] p-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="border border-black/10 bg-[#F5F5F5] p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#444444]">
                 Outgoing Email Provider
@@ -741,12 +994,73 @@ export const AdminDashboardPage: React.FC = () => {
               <p className="mt-1 text-sm font-medium text-[#111111]">
                 {emailData?.providerStatus.configured
                   ? `Active (${emailData.providerStatus.provider.toUpperCase()}) · From: ${emailData.providerStatus.fromAddress}`
-                  : 'Preview Mode — Live inbox delivery requires RESEND_API_KEY or SMTP secrets'}
+                  : 'Preview Mode — Add RESEND_API_KEY or SMTP_PASS in AI Studio Secrets to enable live email delivery'}
               </p>
+              {emailData?.providerStatus.provider === 'resend' &&
+                /@resend\.dev\b/i.test(emailData.providerStatus.fromAddress) && (
+                  <p className="mt-1.5 text-xs text-[#444444]">
+                    Using Resend sandbox sender (<span className="font-mono-num">onboarding@resend.dev</span>). Enter the exact email address you signed up with on Resend in the test box to verify delivery (to email any customer, verify a custom domain in Resend).
+                  </p>
+                )}
+              {emailData?.providerStatus.provider === 'smtp' && emailData?.smtpDiagnostics && (
+                <p className="mt-1.5 text-xs text-[#444444]">
+                  SMTP Target:{' '}
+                  <span className="font-mono-num text-[#111111]">{emailData.smtpDiagnostics.user}</span>{' '}
+                  {emailData.smtpDiagnostics.userSource === 'default' && (
+                    <span className="text-[#444444]">(default — set SMTP_USER if different)</span>
+                  )}{' '}
+                  via{' '}
+                  <span className="font-mono-num">{emailData.smtpDiagnostics.host}:{emailData.smtpDiagnostics.port}</span> ·{' '}
+                  <span className="font-medium text-[#111111]">
+                    SMTP_PASS length: {emailData.smtpDiagnostics.passLength} chars (
+                    {emailData.smtpDiagnostics.isLikelyAppPassword ? '16-letter App Password format' : 'NOT a 16-letter App Password'})
+                  </span>
+                  <br />
+                  <span>{emailData.smtpDiagnostics.hint}</span>
+                </p>
+              )}
             </div>
-            <span className="inline-block border border-black/20 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#111111] self-start sm:self-auto">
-              {emailData?.providerStatus.configured ? 'Live' : 'Preview'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <span className="inline-block border border-black/20 bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#111111]">
+                {emailData?.providerStatus.configured ? 'Live' : 'Preview'}
+              </span>
+              <input
+                type="email"
+                aria-label="Test recipient email"
+                value={testEmailTo}
+                onChange={(e) => setTestEmailTo(e.target.value)}
+                placeholder="you@gmail.com"
+                className="h-9 w-56 border border-black/20 bg-white px-3 text-xs focus:border-[#111111] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = testEmailTo.trim() || 'velora.official767@gmail.com';
+                  const res = await adminFetch('/api/admin/emails/test', {
+                    method: 'POST',
+                    body: JSON.stringify({ toEmail: target }),
+                  });
+                  const payload = (await res.json()) as {
+                    result?: { status: string; message: string };
+                    error?: string;
+                  };
+                  if (!res.ok) {
+                    showToast(payload.error || 'Could not send test email.', 'error');
+                  } else if (payload.result?.status === 'sent') {
+                    showToast(`Test email delivered to ${target}.`, 'success');
+                  } else if (payload.result?.status === 'failed') {
+                    showToast(payload.result.message || 'Email delivery failed.', 'error');
+                  } else {
+                    showToast('Preview mode: add RESEND_API_KEY or SMTP_PASS in Secrets.', 'neutral');
+                  }
+                  if (res.status === 401 || res.status === 403) return;
+                  await loadDashboard();
+                }}
+                className="h-9 bg-[#111111] px-4 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] whitespace-nowrap"
+              >
+                Send Test Email
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto border border-black/10">
@@ -754,8 +1068,8 @@ export const AdminDashboardPage: React.FC = () => {
               <thead className="border-b border-black/15 bg-[#F5F5F5] text-[#444444] uppercase">
                 <tr>
                   <th className="p-4">Recipient</th>
-                  <th className="p-4">Subject</th>
-                  <th className="p-4">Status</th>
+                  <th className="p-4">Subject & Type</th>
+                  <th className="p-4">Status & Diagnostic</th>
                   <th className="p-4">Provider</th>
                   <th className="p-4">Timestamp</th>
                 </tr>
@@ -764,7 +1078,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {!emailData || emailData.emails.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="p-8 text-center text-[#444444]">
-                      Welcome emails will appear here whenever a customer creates an account.
+                      Welcome, sign-in, and order confirmation emails will appear here.
                     </td>
                   </tr>
                 ) : (
@@ -774,9 +1088,13 @@ export const AdminDashboardPage: React.FC = () => {
                         <p className="font-medium text-[#111111]">{mail.toName}</p>
                         <p className="text-[#444444]">{mail.toEmail}</p>
                       </td>
-                      <td className="p-4 text-[#111111]">{mail.subject}</td>
-                      <td className="p-4 font-semibold uppercase">
-                        {mail.status}
+                      <td className="p-4">
+                        <p className="text-[#111111]">{mail.subject}</p>
+                        <p className="mt-0.5 text-[11px] uppercase text-[#444444]">{mail.type.replace('_', ' ')}</p>
+                      </td>
+                      <td className="p-4">
+                        <p className="font-semibold uppercase text-[#111111]">{mail.status}</p>
+                        <p className="mt-0.5 text-[11px] text-[#444444] max-w-xs">{mail.statusMessage}</p>
                       </td>
                       <td className="p-4 uppercase text-[#444444]">{mail.provider}</td>
                       <td className="p-4 text-[#444444]">

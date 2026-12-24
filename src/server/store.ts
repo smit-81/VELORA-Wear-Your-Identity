@@ -149,17 +149,21 @@ export function getStore(): StoreState {
       const migratedProducts =
         Array.isArray(parsed.products) && parsed.products.length > 0
           ? parsed.products.map((p) => {
+              const expectedUrl = getSoloProductImage(p.gender, p.category, p.sku);
+              const currentUrl = p.images?.[0]?.url || '';
               const hasLegacy =
                 !Array.isArray(p.images) ||
                 p.images.length === 0 ||
                 p.images.some((img) => LEGACY_COLLAGE_RE.test(img.url || '')) ||
                 p.images.length > 1;
-              if (!hasLegacy) return p;
+              const isOutdatedCatalogImg =
+                currentUrl.startsWith('/src/assets/images/prod_') && currentUrl !== expectedUrl;
+              if (!hasLegacy && !isOutdatedCatalogImg) return p;
               return {
                 ...p,
                 images: [
                   {
-                    url: getSoloProductImage(p.gender, p.category),
+                    url: expectedUrl,
                     focalPosition: '50% 25%',
                     zoomScale: 1,
                     label: 'Studio View',

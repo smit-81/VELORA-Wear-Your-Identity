@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Package, Search, Truck } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Search, Truck } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { OrderTrackerBar } from '../components/OrderTrackerBar.tsx';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import type { OrderItem, OrderStatus } from '../types/index.ts';
 
@@ -11,7 +13,11 @@ interface TrackedOrder {
   estimatedDelivery: string;
   trackingCode: string;
   deliveryMethod: string;
+  paymentMethod?: string;
   paymentStatus: string;
+  subtotalInr?: number;
+  discountInr?: number;
+  shippingInr?: number;
   totalInr: number;
   shippingCity: string;
   shippingState: string;
@@ -20,16 +26,15 @@ interface TrackedOrder {
   createdAt: string;
 }
 
-const TIMELINE_STEPS: OrderStatus[] = [
-  'Confirmed',
-  'Packed',
-  'Shipped',
-  'Out for Delivery',
-  'Delivered',
-];
+const formatDeliveryLabel = (method: string) => {
+  if (method === 'express') return 'Express Air';
+  if (method === 'sameday') return 'Same-Day Concierge';
+  return 'Standard Tracked';
+};
 
 export const OrderTrackingPage: React.FC = () => {
-  const { formatPrice } = useStore();
+  const { formatPrice, user, authSource } = useStore();
+  const { loadCloudOrders } = useFirebase();
   const [searchParams] = useSearchParams();
   const initialNum = searchParams.get('order') || 'VLR-2026-1042';
   const [query, setQuery] = useState(initialNum);
@@ -37,37 +42,73 @@ export const OrderTrackingPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const lookupOrder = async (orderNum: string) => {
-    const clean = orderNum.trim();
-    if (!clean) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/orders/track/${encodeURIComponent(clean)}`);
-      const data = (await res.json()) as { order?: TrackedOrder; error?: string };
-      if (!res.ok || !data.order) {
+  const lookupOrder = useCallback(
+    async (orderNum: string) => {
+      const clean = orderNum.trim();
+      if (!clean) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/orders/track/${encodeURIComponent(clean)}`);
+        const data = (await res.json()) as { order?: TrackedOrder; error?: string };
+        if (res.ok && data.order) {
+          setOrder(data.order);
+          return;
+        }
+        // Fallback to signed-in Google user's Firestore order history if server store was reset
+        if (authSource === 'google' && user) {
+          try {
+            const cloudOrders = await loadCloudOrders(user.id);
+            const match = cloudOrders.find(
+              (o) =>
+                o.orderNumber.toUpperCase() === clean.toUpperCase() ||
+                o.id === clean ||
+                o.trackingCode.toUpperCase() === clean.toUpperCase(),
+            );
+            if (match) {
+              setOrder({
+                orderNumber: match.orderNumber,
+                status: match.status,
+                estimatedDelivery: match.estimatedDelivery,
+                trackingCode: match.trackingCode,
+                deliveryMethod: match.deliveryMethod,
+                paymentMethod: match.paymentMethod,
+                paymentStatus: match.paymentStatus,
+                subtotalInr: match.subtotalInr,
+                discountInr: match.discountInr,
+                shippingInr: match.shippingInr,
+                totalInr: match.totalInr,
+                shippingCity: match.shippingAddress.city,
+                shippingState: match.shippingAddress.state,
+                shippingCountry: match.shippingAddress.country,
+                items: match.items,
+                createdAt: match.createdAt,
+              });
+              return;
+            }
+          } catch {
+            // Ignore fallback error and show API error below
+          }
+        }
         setOrder(null);
         setError(data.error || 'Order not found.');
-      } else {
-        setOrder(data.order);
+      } catch {
+        setError('Unable to reach order tracking service.');
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      setError('Unable to reach order tracking service.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [authSource, loadCloudOrders, user],
+  );
 
   useEffect(() => {
     void lookupOrder(initialNum);
-  }, [initialNum]);
+  }, [initialNum, lookupOrder]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void lookupOrder(query);
   };
-
-  const activeIndex = order ? TIMELINE_STEPS.indexOf(order.status) : -1;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-8 sm:py-16">
@@ -79,7 +120,7 @@ export const OrderTrackingPage: React.FC = () => {
         </p>
         <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Track Your Order</h1>
         <p className="mt-2 text-sm text-[#444444]">
-          Enter your VÉLORA Order ID (for example <code className="font-mono-num">VLR-2026-1042</code>) to view live dispatch status.
+          Enter your VÉLORA Order ID (for example <code className="font-mono-num">VLR-2026-1042</code>) to view live dispatch status and full order details.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex max-w-lg gap-2">
@@ -120,9 +161,10 @@ export const OrderTrackingPage: React.FC = () => {
                 {order.orderNumber}
               </h2>
               <p className="mt-1 text-xs text-[#444444]">
-                Destination: {order.shippingCity}, {order.shippingState}
+                Placed {new Date(order.createdAt).toLocaleDateString('en-IN')} · Destination:{' '}
+                {order.shippingCity}, {order.shippingState}
                 {order.shippingCountry ? `, ${order.shippingCountry}` : ''} · Waybill:{' '}
-                <span className="font-mono-num">{order.trackingCode}</span>
+                <span className="font-mono-num text-[#111111]">{order.trackingCode}</span>
               </p>
             </div>
             <div className="text-left sm:text-right">
@@ -131,38 +173,17 @@ export const OrderTrackingPage: React.FC = () => {
                 <Truck className="h-4 w-4" />
                 {order.status}
               </p>
-              <p className="mt-1 text-xs text-[#444444]">{order.estimatedDelivery}</p>
+              <p className="mt-1 text-xs text-[#444444]">
+                {formatDeliveryLabel(order.deliveryMethod)} · {order.estimatedDelivery}
+              </p>
             </div>
           </div>
 
-          {order.status === 'Cancelled' ? (
-            <div className="border border-black/15 bg-[#F5F5F5] p-4 text-sm text-[#444444]">
-              This order has been cancelled. Contact Client Concierge for assistance.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-              {TIMELINE_STEPS.map((stage, idx) => {
-                const done = idx <= activeIndex;
-                return (
-                  <div
-                    key={stage}
-                    className={`border-t-2 pt-3 ${
-                      done ? 'border-[#111111] text-[#111111]' : 'border-black/15 text-[#444444]/60'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 text-xs font-semibold">
-                      {done ? <Check className="h-3.5 w-3.5" /> : <Package className="h-3.5 w-3.5" />}
-                      <span>{stage}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <OrderTrackerBar status={order.status} />
 
           <div className="border-t border-black/10 pt-6">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#444444]">
-              Shipment Contents
+              Shipment Contents & Details
             </h3>
             <ul className="mt-3 divide-y divide-black/10">
               {order.items.map((item, idx) => (
@@ -176,10 +197,45 @@ export const OrderTrackingPage: React.FC = () => {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex justify-between border-t border-black/10 pt-4 text-sm font-semibold tabular-nums">
-              <span>Order Total ({order.paymentStatus})</span>
-              <span>{formatPrice(order.totalInr)}</span>
-            </div>
+            <dl className="mt-4 space-y-1.5 border-t border-black/10 pt-4 text-xs tabular-nums">
+              {typeof order.subtotalInr === 'number' && (
+                <div className="flex justify-between text-[#444444]">
+                  <dt>Subtotal</dt>
+                  <dd className="text-[#111111]">{formatPrice(order.subtotalInr)}</dd>
+                </div>
+              )}
+              {typeof order.discountInr === 'number' && order.discountInr > 0 && (
+                <div className="flex justify-between text-[#444444]">
+                  <dt>Discount</dt>
+                  <dd className="text-[#111111]">-{formatPrice(order.discountInr)}</dd>
+                </div>
+              )}
+              {typeof order.shippingInr === 'number' && (
+                <div className="flex justify-between text-[#444444]">
+                  <dt>Shipping</dt>
+                  <dd className="text-[#111111]">
+                    {order.shippingInr === 0 ? 'Complimentary' : formatPrice(order.shippingInr)}
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-black/10 pt-3 text-sm font-semibold text-[#111111]">
+                <dt>
+                  Order Total ({order.paymentStatus}
+                  {order.paymentMethod ? ` · ${order.paymentMethod.toUpperCase()}` : ''})
+                </dt>
+                <dd>{formatPrice(order.totalInr)}</dd>
+              </div>
+            </dl>
+            {user && (
+              <div className="mt-6">
+                <Link
+                  to="/account/orders"
+                  className="inline-block border border-[#111111] px-4 py-2 text-xs font-medium uppercase tracking-wider text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                >
+                  View All Orders in My Account
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}

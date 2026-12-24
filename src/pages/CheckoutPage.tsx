@@ -173,26 +173,45 @@ export const CheckoutPage: React.FC = () => {
           })),
         }),
       });
-      const data = (await res.json()) as { order?: Order; error?: string };
+      const data = (await res.json()) as {
+        order?: Order;
+        orderEmail?: { status: string; provider: string; message: string } | null;
+        error?: string;
+      };
       if (!res.ok || !data.order) {
         showToast(data.error || 'Could not place order.', 'error');
         return;
       }
       if (authSource === 'google' && user) {
         try {
-          await saveCloudOrder(user.id, data.order);
+          const placedOrder = data.order;
+          const itemsSummary = placedOrder.items
+            .map((i) => `${i.name} (${i.color}, ${i.size}) ×${i.quantity}`)
+            .join(', ');
+          const destination = `${placedOrder.shippingAddress.city}, ${placedOrder.shippingAddress.state}`;
+          const notifBody = [
+            `Status: ${placedOrder.status} · Waybill: ${placedOrder.trackingCode}`,
+            `Items: ${itemsSummary}`,
+            `Total: ₹${Math.round(placedOrder.totalInr).toLocaleString('en-IN')} (${placedOrder.paymentStatus} · ${placedOrder.paymentMethod.toUpperCase()})`,
+            `Delivering to ${destination} · ETA: ${placedOrder.estimatedDelivery}`,
+          ]
+            .join(' | ')
+            .slice(0, 980);
+          await saveCloudOrder(user.id, placedOrder);
           await logUserNotification(user.id, {
             type: 'order_confirmation',
-            title: `Order Confirmed · ${data.order.orderNumber}`,
-            bodyText: `We have received your order of ${data.order.items.length} item(s). Estimated delivery: ${data.order.estimatedDelivery}.`,
-            referenceId: data.order.orderNumber,
+            title: `Order Confirmed · ${placedOrder.orderNumber}`,
+            bodyText: notifBody,
+            referenceId: placedOrder.orderNumber,
           });
         } catch {
           showToast('Order placed, though cloud history sync was delayed.', 'neutral');
         }
       }
       clearCart();
-      navigate(`/order-confirmation/${data.order.orderNumber}`, { state: { order: data.order } });
+      navigate(`/order-confirmation/${data.order.orderNumber}`, {
+        state: { order: data.order, orderEmail: data.orderEmail ?? null },
+      });
     } catch {
       showToast('Network error placing order.', 'error');
     } finally {

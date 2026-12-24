@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, LogOut, Mail, MapPin, Package, Plus, RefreshCw, Trash2, User } from 'lucide-react';
+import { ChevronDown, LogOut, Mail, MapPin, Package, Plus, RefreshCw, Trash2, Truck, User } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { OrderTrackerBar } from '../components/OrderTrackerBar.tsx';
 import { SeoHead } from '../components/SeoHead.tsx';
 import { type CloudNotification, useFirebase } from '../context/FirebaseContext.tsx';
 import { useStore } from '../context/StoreContext.tsx';
@@ -13,6 +14,83 @@ import {
   validatePhone,
   validatePostalCode,
 } from '../utils/commerce.ts';
+
+const formatDeliveryMethod = (method: Order['deliveryMethod']) => {
+  if (method === 'express') return 'Express Air';
+  if (method === 'sameday') return 'Same-Day Concierge';
+  return 'Standard Tracked';
+};
+
+const extractOrderNumberFromSubject = (subject: string): string | null => {
+  const match = subject.match(/VLR-\d{4}-\d+/i);
+  return match ? match[0].toUpperCase() : null;
+};
+
+const OrderInlineSummary: React.FC<{
+  order: Order;
+  formatPrice: (inr: number) => string;
+  compact?: boolean;
+}> = ({ order, formatPrice, compact = true }) => (
+  <div className="mt-3 space-y-3 border-t border-black/10 pt-3">
+    <OrderTrackerBar status={order.status} compact={compact} />
+
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-[11px] text-[#444444]">
+      <div>
+        <span className="uppercase tracking-wider block text-[#666666]">Waybill / Tracking</span>
+        <span className="font-mono-num font-semibold text-[#111111]">{order.trackingCode}</span>
+      </div>
+      <div>
+        <span className="uppercase tracking-wider block text-[#666666]">Delivery</span>
+        <span className="font-medium text-[#111111]">
+          {formatDeliveryMethod(order.deliveryMethod)} · {order.estimatedDelivery}
+        </span>
+      </div>
+      <div>
+        <span className="uppercase tracking-wider block text-[#666666]">Payment</span>
+        <span className="font-medium text-[#111111]">
+          {order.paymentStatus} ({order.paymentMethod.toUpperCase()})
+        </span>
+      </div>
+      <div>
+        <span className="uppercase tracking-wider block text-[#666666]">Shipping To</span>
+        <span className="font-medium text-[#111111]">
+          {order.shippingAddress.city}, {order.shippingAddress.state}
+          {order.shippingAddress.country ? `, ${order.shippingAddress.country}` : ''}
+        </span>
+      </div>
+    </div>
+
+    <ul className="divide-y divide-black/10 border-t border-black/10 text-xs">
+      {order.items.map((item, idx) => (
+        <li key={idx} className="flex justify-between gap-2 py-2">
+          <span className="text-[#444444]">
+            <strong className="font-medium text-[#111111]">{item.name}</strong> ({item.color},{' '}
+            {item.size}) × {item.quantity}
+          </span>
+          <span className="font-semibold tabular-nums text-[#111111] whitespace-nowrap">
+            {formatPrice(item.unitPriceInr * item.quantity)}
+          </span>
+        </li>
+      ))}
+    </ul>
+
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-2.5 text-xs">
+      <div className="text-[#444444] tabular-nums">
+        Subtotal {formatPrice(order.subtotalInr)}
+        {order.discountInr > 0 ? ` · Discount -${formatPrice(order.discountInr)}` : ''} · Shipping{' '}
+        {order.shippingInr === 0 ? 'Complimentary' : formatPrice(order.shippingInr)} ·{' '}
+        <strong className="text-[#111111]">Total {formatPrice(order.totalInr)}</strong>
+      </div>
+      <Link
+        to={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
+        className="inline-flex items-center gap-1.5 bg-[#111111] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+      >
+        <Truck className="h-3.5 w-3.5" />
+        Track Order
+      </Link>
+    </div>
+  </div>
+);
 
 const AccountShell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const { user, authLoading, signOut } = useStore();
@@ -238,18 +316,43 @@ export const AccountDashboardPage: React.FC = () => {
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#444444]">
                     Recent Account Updates
                   </p>
-                  <ul className="mt-3 space-y-2.5">
-                    {cloudNotifications.slice(0, 5).map((ntf) => (
-                      <li key={ntf.id} className="border border-black/10 bg-[#F5F5F5] p-3 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#111111]">{ntf.title}</span>
-                          <span className="text-[11px] text-[#444444]">
-                            {new Date(ntf.createdAt).toLocaleDateString('en-IN')}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[#444444]">{ntf.bodyText}</p>
-                      </li>
-                    ))}
+                  <ul className="mt-3 space-y-3">
+                    {cloudNotifications.slice(0, 5).map((ntf) => {
+                      const matchedOrder = ntf.referenceId
+                        ? orders.find(
+                            (o) =>
+                              o.orderNumber.toUpperCase() === ntf.referenceId!.toUpperCase() ||
+                              o.id === ntf.referenceId,
+                          )
+                        : undefined;
+                      const isOrderNotif =
+                        ntf.type === 'order_confirmation' || ntf.type === 'shipping_update';
+                      return (
+                        <li key={ntf.id} className="border border-black/10 bg-[#F5F5F5] p-4 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-[#111111]">{ntf.title}</span>
+                            <span className="text-[11px] text-[#444444]">
+                              {new Date(ntf.createdAt).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[#444444] leading-relaxed">{ntf.bodyText}</p>
+                          {matchedOrder ? (
+                            <OrderInlineSummary order={matchedOrder} formatPrice={formatPrice} compact />
+                          ) : (
+                            isOrderNotif &&
+                            ntf.referenceId && (
+                              <Link
+                                to={`/track-order?order=${encodeURIComponent(ntf.referenceId)}`}
+                                className="mt-3 inline-flex items-center gap-1.5 bg-[#111111] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+                              >
+                                <Truck className="h-3.5 w-3.5" />
+                                Track Order {ntf.referenceId}
+                              </Link>
+                            )
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -335,29 +438,73 @@ export const AccountDashboardPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {messages.length > 0 && (
+          <div className="mt-5 border-t border-black/10 pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#444444]">
+              Recent Account & Order Notifications
+            </p>
+            <ul className="mt-3 space-y-3">
+              {messages.slice(0, 5).map((msg) => {
+                const refNum =
+                  msg.type === 'order_confirmation'
+                    ? extractOrderNumberFromSubject(msg.subject)
+                    : null;
+                const matchedOrder = refNum
+                  ? orders.find((o) => o.orderNumber.toUpperCase() === refNum)
+                  : undefined;
+                return (
+                  <li key={msg.id} className="border border-black/10 bg-[#F5F5F5] p-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#111111]">{msg.subject}</span>
+                      <span className="text-[11px] text-[#444444]">
+                        {msg.status.toUpperCase()} · {new Date(msg.createdAt).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[#444444]">{msg.previewText}</p>
+                    {matchedOrder ? (
+                      <OrderInlineSummary order={matchedOrder} formatPrice={formatPrice} compact />
+                    ) : (
+                      refNum && (
+                        <Link
+                          to={`/track-order?order=${encodeURIComponent(refNum)}`}
+                          className="mt-3 inline-flex items-center gap-1.5 bg-[#111111] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+                        >
+                          <Truck className="h-3.5 w-3.5" />
+                          Track Order {refNum}
+                        </Link>
+                      )
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </div>
       )}
 
       {orders.length > 0 && (
         <div className="mt-10 border border-black/10 p-6">
-          <h2 className="font-editorial text-2xl text-[#111111]">Most Recent Order</h2>
-          <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono-num font-semibold text-[#111111]">{orders[0].orderNumber}</p>
-              <p className="text-xs text-[#444444]">
-                Status: {orders[0].status} · {orders[0].items.length} pieces
+              <h2 className="font-editorial text-2xl text-[#111111]">Most Recent Order</h2>
+              <p className="mt-0.5 text-xs text-[#444444]">
+                <span className="font-mono-num font-semibold text-[#111111]">
+                  {orders[0].orderNumber}
+                </span>{' '}
+                · Placed {new Date(orders[0].createdAt).toLocaleDateString('en-IN')} ·{' '}
+                {orders[0].items.length} piece(s)
               </p>
             </div>
-            <div className="flex items-center gap-4">
-              <span className="font-semibold tabular-nums">{formatPrice(orders[0].totalInr)}</span>
-              <Link
-                to={`/track-order?order=${encodeURIComponent(orders[0].orderNumber)}`}
-                className="border border-[#111111] px-4 py-2 text-xs font-medium uppercase tracking-wider"
-              >
-                Track
-              </Link>
-            </div>
+            <Link
+              to="/account/orders"
+              className="border border-black/20 px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-[#111111] hover:border-[#111111]"
+            >
+              View All Orders
+            </Link>
           </div>
+          <OrderInlineSummary order={orders[0]} formatPrice={formatPrice} compact={false} />
         </div>
       )}
     </AccountShell>
@@ -424,10 +571,10 @@ export const AccountOrdersPage: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {orders.map((order) => (
             <div key={order.id} className="border border-black/15 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3">
                 <div>
                   <p className="font-mono-num text-base font-semibold text-[#111111]">
                     {order.orderNumber}
@@ -435,33 +582,29 @@ export const AccountOrdersPage: React.FC = () => {
                   <p className="text-xs text-[#444444]">
                     Placed on {new Date(order.createdAt).toLocaleDateString('en-IN')} ·{' '}
                     {order.paymentStatus}
+                    {order.paymentReference ? ` · Ref: ${order.paymentReference}` : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-semibold text-[#111111]">{order.status}</span>
-                  <span className="text-sm font-semibold tabular-nums">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#111111]">
+                    <Truck className="h-3.5 w-3.5" />
+                    {order.status}
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums text-[#111111]">
                     {formatPrice(order.totalInr)}
                   </span>
-                  <Link
-                    to={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
-                    className="bg-[#111111] px-4 py-2 text-xs font-medium uppercase tracking-wider text-white"
-                  >
-                    Track Order
-                  </Link>
                 </div>
               </div>
-              <ul className="mt-4 space-y-2 text-sm text-[#444444]">
-                {order.items.map((item, idx) => (
-                  <li key={idx} className="flex justify-between">
-                    <span>
-                      {item.name} ({item.color}, {item.size}) × {item.quantity}
-                    </span>
-                    <span className="tabular-nums text-[#111111]">
-                      {formatPrice(item.unitPriceInr * item.quantity)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+
+              <div className="border-t border-black/10 pt-3 text-xs text-[#444444]">
+                <span className="font-medium text-[#111111]">Delivering to:</span>{' '}
+                {order.shippingAddress.fullName}, {order.shippingAddress.line1}
+                {order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ''},{' '}
+                {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
+                {order.shippingAddress.postalCode}, {order.shippingAddress.country || 'India'}
+              </div>
+
+              <OrderInlineSummary order={order} formatPrice={formatPrice} compact />
             </div>
           ))}
         </div>

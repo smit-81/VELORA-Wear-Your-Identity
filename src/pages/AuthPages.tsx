@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
@@ -14,7 +14,39 @@ interface AuthApiResponse {
   cart?: CartItem[];
   wishlist?: string[];
   welcomeEmail?: WelcomeEmailResult;
+  isNewUser?: boolean;
   error?: string;
+}
+
+interface OtpRequestResponse {
+  message?: string;
+  status?: 'sent' | 'preview' | 'failed';
+  provider?: string;
+  cooldownSeconds?: number;
+  error?: string;
+}
+
+interface OtpVerifyResponse extends AuthApiResponse {
+  verified?: boolean;
+  emailVerifiedToken?: string;
+}
+
+function useCooldownTimer() {
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timer = window.setTimeout(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [secondsLeft]);
+
+  return { secondsLeft, startCooldown: (secs: number) => setSecondsLeft(Math.max(0, Math.ceil(secs))) };
+}
+
+function normalizeSixDigits(value: string): string {
+  return value.replace(/\D+/g, '').slice(0, 6);
 }
 
 const GoogleSignInButton: React.FC<{
@@ -32,6 +64,17 @@ const GoogleSignInButton: React.FC<{
     try {
       const fbUser = await signInWithGoogle(currency);
       if (fbUser) {
+        fbUser
+          .getIdToken()
+          .then((idToken) =>
+            fetch('/api/auth/google-signin-notify', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${idToken}` },
+            }),
+          )
+          .catch(() => {
+            // Non-blocking email alert
+          });
         showToast(`Signed in as ${fbUser.displayName || fbUser.email}.`, 'success');
         navigate('/account');
       }
@@ -95,14 +138,25 @@ const GoogleSignInButton: React.FC<{
 export const SignInPage: React.FC = () => {
   const { setAuthSession, showToast } = useStore();
   const navigate = useNavigate();
+  const [mode, setMode] = useState<'password' | 'otp'>('password');
+
+  // Password sign-in state
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  // Email OTP sign-in state
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const { secondsLeft: otpCooldown, startCooldown: startOtpCooldown } = useCooldownTimer();
+
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!identifier.trim() || !password) {
@@ -139,6 +193,101 @@ export const SignInPage: React.FC = () => {
     }
   };
 
+  const requestSignInOtp = async () => {
+    setError(null);
+    setOtpNotice(null);
+    const cleanEmail = otpEmail.trim().toLowerCase();
+    if (!validateEmail(cleanEmail)) {
+      setError('Please enter a valid email address to receive your OTP.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/otp/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: cleanEmail, purpose: 'signin' }),
+      });
+      const data = (await res.json()) as OtpRequestResponse;
+      if (!res.ok) {
+        setError(data.error || 'Unable to send verification code.');
+        return;
+      }
+      if (data.status === 'preview') {
+        setError(data.message || 'Live email delivery is not configured yet.');
+        return;
+      }
+      setOtpSent(true);
+      setOtpCode('');
+      setOtpNotice(
+        data.message || `A 6-digit verification code has been sent to ${cleanEmail}.`,
+      );
+      startOtpCooldown(data.cooldownSeconds ?? 30);
+    } catch {
+      setError('Network error while sending OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpSent) {
+      await requestSignInOtp();
+      return;
+    }
+    setError(null);
+    if (otpCode.length !== 6) {
+      setError('Please enter the 6-digit verification code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: otpEmail.trim().toLowerCase(),
+          code: otpCode,
+          purpose: 'signin',
+          rememberMe,
+        }),
+      });
+      const data = (await res.json()) as OtpVerifyResponse;
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Invalid or expired OTP code.');
+        return;
+      }
+      setAuthSession({
+        user: data.user,
+        token: data.token ?? null,
+        addresses: data.addresses,
+        cart: data.cart,
+        wishlist: data.wishlist,
+      });
+      showToast(
+        data.isNewUser
+          ? `Email verified. Welcome to VÉLORA, ${data.user.fullName}.`
+          : `Welcome back, ${data.user.fullName}.`,
+        'success',
+      );
+      navigate('/account');
+    } catch {
+      setError('Network error while verifying OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (nextMode: 'password' | 'otp') => {
+    setMode(nextMode);
+    setError(null);
+  };
+
   return (
     <div className="mx-auto max-w-md px-4 py-16 sm:py-24">
       <SeoHead title="Sign In" description="Sign in to your VÉLORA account." />
@@ -156,68 +305,204 @@ export const SignInPage: React.FC = () => {
 
       <GoogleSignInButton label="Continue with Google" onError={setError} />
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="signin-id" className="block text-xs font-medium text-[#444444]">
-            Email Address or Phone Number
-          </label>
-          <input
-            id="signin-id"
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="client@example.in or +91 98765 43210"
-            className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="signin-pw" className="block text-xs font-medium text-[#444444]">
-            Password
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id="signin-pw"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="w-full border border-black/20 px-4 py-3 pr-11 text-sm focus:border-[#111111] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444] hover:text-[#111111]"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between text-xs">
-          <label className="flex items-center gap-2 text-[#444444]">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="accent-[#111111]"
-            />
-            Remember me
-          </label>
-          <Link to="/forgot-password" className="text-[#111111] underline underline-offset-4">
-            Forgot Password?
-          </Link>
-        </div>
-
+      <div
+        role="tablist"
+        aria-label="Sign in method"
+        className="mb-6 grid grid-cols-2 border-b border-black/15"
+      >
         <button
-          type="submit"
-          disabled={loading}
-          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+          type="button"
+          role="tab"
+          aria-selected={mode === 'password'}
+          onClick={() => switchMode('password')}
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider transition-colors ${
+            mode === 'password'
+              ? 'border-b-2 border-[#111111] text-[#111111]'
+              : 'text-[#666666] hover:text-[#111111]'
+          }`}
         >
-          {loading ? 'Signing In...' : 'Sign In'}
+          Password
         </button>
-      </form>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'otp'}
+          onClick={() => switchMode('otp')}
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider transition-colors ${
+            mode === 'otp'
+              ? 'border-b-2 border-[#111111] text-[#111111]'
+              : 'text-[#666666] hover:text-[#111111]'
+          }`}
+        >
+          Email OTP
+        </button>
+      </div>
+
+      {mode === 'password' ? (
+        <form onSubmit={handlePasswordSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="signin-id" className="block text-xs font-medium text-[#444444]">
+              Email Address or Phone Number
+            </label>
+            <input
+              id="signin-id"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="client@example.in or +91 98765 43210"
+              className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="signin-pw" className="block text-xs font-medium text-[#444444]">
+              Password
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="signin-pw"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                className="w-full border border-black/20 px-4 py-3 pr-11 text-sm focus:border-[#111111] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444] hover:text-[#111111]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs">
+            <label className="flex items-center gap-2 text-[#444444]">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="accent-[#111111]"
+              />
+              Remember me
+            </label>
+            <Link to="/forgot-password" className="text-[#111111] underline underline-offset-4">
+              Forgot Password?
+            </Link>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+          >
+            {loading ? 'Signing In...' : 'Sign In'}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleOtpSubmit} className="space-y-5">
+          {otpSent && otpNotice && (
+            <div className="border border-black/15 bg-[#F5F5F5] p-3.5 text-xs leading-relaxed text-[#111111]">
+              <p>{otpNotice}</p>
+              <p className="mt-1 text-[#555555]">
+                Valid for 10 minutes. Check Spam or Promotions if it does not arrive right away.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="signin-otp-email" className="block text-xs font-medium text-[#444444]">
+                Email Address
+              </label>
+              {otpSent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtpCode('');
+                    setOtpNotice(null);
+                    setError(null);
+                  }}
+                  className="text-xs text-[#111111] underline underline-offset-4"
+                >
+                  Change Email
+                </button>
+              )}
+            </div>
+            <input
+              id="signin-otp-email"
+              type="email"
+              value={otpEmail}
+              disabled={otpSent}
+              onChange={(e) => setOtpEmail(e.target.value)}
+              placeholder="client@example.in"
+              className="mt-1.5 w-full border border-black/20 px-4 py-3 text-sm focus:border-[#111111] focus:outline-none disabled:bg-[#F5F5F5] disabled:text-[#555555]"
+            />
+          </div>
+
+          {otpSent && (
+            <>
+              <div>
+                <label
+                  htmlFor="signin-otp-code"
+                  className="block text-xs font-medium text-[#444444]"
+                >
+                  6-Digit Verification Code
+                </label>
+                <input
+                  id="signin-otp-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  autoFocus
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(normalizeSixDigits(e.target.value))}
+                  placeholder="000000"
+                  className="mt-1.5 w-full border border-black/20 px-4 py-3 text-center font-mono-num text-xl font-semibold tracking-[0.45em] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <label className="flex items-center gap-2 text-[#444444]">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="accent-[#111111]"
+                  />
+                  Remember me
+                </label>
+                <button
+                  type="button"
+                  disabled={loading || otpCooldown > 0}
+                  onClick={requestSignInOtp}
+                  className="text-[#111111] underline underline-offset-4 disabled:text-[#888888] disabled:no-underline"
+                >
+                  {otpCooldown > 0 ? `Resend OTP in ${otpCooldown}s` : 'Resend OTP'}
+                </button>
+              </div>
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+          >
+            {loading
+              ? otpSent
+                ? 'Verifying...'
+                : 'Sending OTP...'
+              : otpSent
+                ? 'Verify & Sign In'
+                : 'Send 6-Digit OTP'}
+          </button>
+        </form>
+      )}
 
       <p className="mt-8 border-t border-black/10 pt-6 text-center text-sm text-[#444444]">
         New to VÉLORA?{' '}
@@ -240,18 +525,96 @@ export const SignUpPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [verifiedEmailToken, setVerifiedEmailToken] = useState<string | null>(null);
+  const [verifiedEmailFor, setVerifiedEmailFor] = useState<string | null>(null);
+  const { secondsLeft: resendSeconds, startCooldown: startResendCooldown } = useCooldownTimer();
+
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const completeSignup = async (emailVerifiedToken: string) => {
+    const res = await fetch('/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        fullName,
+        email: email.trim().toLowerCase(),
+        phone,
+        password,
+        confirmPassword,
+        acceptTerms,
+        emailVerifiedToken,
+      }),
+    });
+    const data = (await res.json()) as AuthApiResponse;
+    if (!res.ok || !data.user) {
+      setError(data.error || 'Could not create account.');
+      if (res.status === 409) {
+        setStep('form');
+      }
+      return;
+    }
+    setAuthSession({
+      user: data.user,
+      token: data.token ?? null,
+      addresses: data.addresses,
+      cart: data.cart,
+      wishlist: data.wishlist,
+    });
+    if (data.welcomeEmail?.status === 'sent') {
+      showToast(`Account created. Confirmation email sent to ${data.user.email}.`, 'success');
+    } else if (data.welcomeEmail?.status === 'failed') {
+      showToast(
+        'Account created. Welcome email delivery failed — you can retry in My Account.',
+        'neutral',
+      );
+    } else {
+      showToast('Account created. View your welcome message in My Account.', 'success');
+    }
+    navigate('/account', { state: { welcomeEmail: data.welcomeEmail } });
+  };
+
+  const requestSignupOtp = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    setError(null);
+    setOtpNotice(null);
+
+    const res = await fetch('/api/auth/otp/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email: cleanEmail, purpose: 'signup', fullName: fullName.trim() }),
+    });
+    const data = (await res.json()) as OtpRequestResponse;
+    if (!res.ok) {
+      setError(data.error || 'Could not send verification OTP.');
+      return false;
+    }
+    if (data.status === 'preview') {
+      setError(data.message || 'Live email delivery is not configured yet.');
+      return false;
+    }
+    setOtpCode('');
+    setOtpNotice(data.message || `A 6-digit verification code has been sent to ${cleanEmail}.`);
+    startResendCooldown(data.cooldownSeconds ?? 30);
+    return true;
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    const cleanEmail = email.trim().toLowerCase();
     if (fullName.trim().length < 2) {
       setError('Please enter your full name.');
       return;
     }
-    if (!validateEmail(email)) {
+    if (!validateEmail(cleanEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -275,46 +638,80 @@ export const SignUpPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ fullName, email, phone, password, confirmPassword, acceptTerms }),
-      });
-      const data = (await res.json()) as AuthApiResponse;
-      if (!res.ok || !data.user) {
-        setError(data.error || 'Could not create account.');
+      if (verifiedEmailToken && verifiedEmailFor === cleanEmail) {
+        await completeSignup(verifiedEmailToken);
         return;
       }
-      setAuthSession({
-        user: data.user,
-        token: data.token ?? null,
-        addresses: data.addresses,
-        cart: data.cart,
-        wishlist: data.wishlist,
-      });
-      if (data.welcomeEmail?.status === 'sent') {
-        showToast(`Account created. Confirmation email sent to ${data.user.email}.`, 'success');
-      } else if (data.welcomeEmail?.status === 'failed') {
-        showToast('Account created. Welcome email delivery failed — you can retry in My Account.', 'neutral');
-      } else {
-        showToast('Account created. View your welcome message in My Account.', 'success');
-      }
-      navigate('/account', { state: { welcomeEmail: data.welcomeEmail } });
+      const sent = await requestSignupOtp();
+      if (sent) setStep('otp');
     } catch {
-      setError('Network error creating account.');
+      setError('Network error sending verification code.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (otpCode.length !== 6) {
+      setError('Please enter the complete 6-digit verification code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: cleanEmail, code: otpCode, purpose: 'signup' }),
+      });
+      const data = (await res.json()) as OtpVerifyResponse;
+      if (!res.ok || !data.emailVerifiedToken) {
+        setError(data.error || 'Invalid or expired OTP code.');
+        return;
+      }
+      setVerifiedEmailToken(data.emailVerifiedToken);
+      setVerifiedEmailFor(cleanEmail);
+      await completeSignup(data.emailVerifiedToken);
+    } catch {
+      setError('Network error verifying OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (resendSeconds > 0 || loading) return;
+    setLoading(true);
+    try {
+      await requestSignupOtp();
+    } catch {
+      setError('Network error resending OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const emailAlreadyVerified =
+    Boolean(verifiedEmailToken) && verifiedEmailFor === email.trim().toLowerCase();
+
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
       <SeoHead title="Create Account" description="Join VÉLORA for personal client services." />
-      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">New Client</p>
-      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Create Account</h1>
+      <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">
+        {step === 'otp' ? 'Step 2 of 2 · Email Verification' : 'New Client'}
+      </p>
+      <h1 className="mt-1 font-editorial text-4xl text-[#111111]">
+        {step === 'otp' ? 'Verify Your Email' : 'Create Account'}
+      </h1>
       <p className="mt-2 text-sm text-[#444444]">
-        Save your measurements, addresses, and wishlist across devices.
+        {step === 'otp'
+          ? `Enter the 6-digit code we sent to ${email.trim().toLowerCase()}.`
+          : 'Save your measurements, addresses, and wishlist across devices.'}
       </p>
 
       {error && (
@@ -323,115 +720,190 @@ export const SignUpPage: React.FC = () => {
         </div>
       )}
 
-      <GoogleSignInButton label="Sign Up with Google" onError={setError} />
+      {step === 'form' ? (
+        <>
+          <GoogleSignInButton label="Sign Up with Google" onError={setError} />
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="su-name" className="block text-xs font-medium text-[#444444]">
-            Full Name *
-          </label>
-          <input
-            id="su-name"
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="Ananya Kapoor"
-            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-          />
-        </div>
+          <form onSubmit={handleFormSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="su-name" className="block text-xs font-medium text-[#444444]">
+                Full Name *
+              </label>
+              <input
+                id="su-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Ananya Kapoor"
+                className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
 
-        <div>
-          <label htmlFor="su-email" className="block text-xs font-medium text-[#444444]">
-            Email Address *
-          </label>
-          <input
-            id="su-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ananya@example.in"
-            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-          />
-        </div>
+            <div>
+              <label htmlFor="su-email" className="block text-xs font-medium text-[#444444]">
+                Email Address *
+              </label>
+              <input
+                id="su-email"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setEmail(next);
+                  if (verifiedEmailFor && next.trim().toLowerCase() !== verifiedEmailFor) {
+                    setVerifiedEmailToken(null);
+                    setVerifiedEmailFor(null);
+                  }
+                }}
+                placeholder="ananya@example.in"
+                className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
 
-        <div>
-          <label htmlFor="su-phone" className="block text-xs font-medium text-[#444444]">
-            Phone Number *
-          </label>
-          <input
-            id="su-phone"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98765 43210"
-            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-          />
-        </div>
+            <div>
+              <label htmlFor="su-phone" className="block text-xs font-medium text-[#444444]">
+                Phone Number *
+              </label>
+              <input
+                id="su-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
 
-        <div>
-          <label htmlFor="su-pw" className="block text-xs font-medium text-[#444444]">
-            Password (8+ characters with letters & numbers) *
-          </label>
-          <div className="relative mt-1">
+            <div>
+              <label htmlFor="su-pw" className="block text-xs font-medium text-[#444444]">
+                Password (8+ characters with letters & numbers) *
+              </label>
+              <div className="relative mt-1">
+                <input
+                  id="su-pw"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full border border-black/20 px-4 py-2.5 pr-11 text-sm focus:border-[#111111] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="su-cpw" className="block text-xs font-medium text-[#444444]">
+                Confirm Password *
+              </label>
+              <input
+                id="su-cpw"
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+
+            <label className="flex items-start gap-2.5 pt-2 text-xs text-[#444444]">
+              <input
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => setAcceptTerms(e.target.checked)}
+                className="mt-0.5 accent-[#111111]"
+              />
+              <span>
+                I agree to the VÉLORA{' '}
+                <Link to="/terms" className="underline text-[#111111]">
+                  Terms & Conditions
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy-policy" className="underline text-[#111111]">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+            >
+              {loading
+                ? emailAlreadyVerified
+                  ? 'Creating Account...'
+                  : 'Sending Verification OTP...'
+                : emailAlreadyVerified
+                  ? 'Create Account'
+                  : 'Send Verification OTP'}
+            </button>
+          </form>
+        </>
+      ) : (
+        <form onSubmit={handleVerifyOtp} className="mt-6 space-y-5">
+          {otpNotice && (
+            <div className="border border-black/15 bg-[#F5F5F5] p-3.5 text-xs leading-relaxed text-[#111111]">
+              <p>{otpNotice}</p>
+              <p className="mt-1 text-[#555555]">
+                Valid for 10 minutes. Check Spam or Promotions if it does not appear right away.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="su-otp-code" className="block text-xs font-medium text-[#444444]">
+              6-Digit Verification Code
+            </label>
             <input
-              id="su-pw"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-black/20 px-4 py-2.5 pr-11 text-sm focus:border-[#111111] focus:outline-none"
+              id="su-otp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              value={otpCode}
+              onChange={(e) => setOtpCode(normalizeSixDigits(e.target.value))}
+              placeholder="000000"
+              className="mt-1.5 w-full border border-black/20 px-4 py-3 text-center font-mono-num text-xl font-semibold tracking-[0.45em] focus:border-[#111111] focus:outline-none"
             />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
+          >
+            {loading ? 'Verifying & Creating Account...' : 'Verify & Create Account'}
+          </button>
+
+          <div className="flex items-center justify-between text-xs">
             <button
               type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#444444]"
+              onClick={() => {
+                setStep('form');
+                setError(null);
+              }}
+              className="text-[#444444] underline underline-offset-4 hover:text-[#111111]"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              ← Edit Details
+            </button>
+            <button
+              type="button"
+              disabled={loading || resendSeconds > 0}
+              onClick={handleResend}
+              className="text-[#111111] underline underline-offset-4 disabled:text-[#888888] disabled:no-underline"
+            >
+              {resendSeconds > 0 ? `Resend OTP in ${resendSeconds}s` : 'Resend OTP'}
             </button>
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="su-cpw" className="block text-xs font-medium text-[#444444]">
-            Confirm Password *
-          </label>
-          <input
-            id="su-cpw"
-            type={showPassword ? 'text' : 'password'}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm focus:border-[#111111] focus:outline-none"
-          />
-        </div>
-
-        <label className="flex items-start gap-2.5 pt-2 text-xs text-[#444444]">
-          <input
-            type="checkbox"
-            checked={acceptTerms}
-            onChange={(e) => setAcceptTerms(e.target.checked)}
-            className="mt-0.5 accent-[#111111]"
-          />
-          <span>
-            I agree to the VÉLORA{' '}
-            <Link to="/terms" className="underline text-[#111111]">
-              Terms & Conditions
-            </Link>{' '}
-            and{' '}
-            <Link to="/privacy-policy" className="underline text-[#111111]">
-              Privacy Policy
-            </Link>
-            .
-          </span>
-        </label>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
-        >
-          {loading ? 'Creating Account...' : 'Create Account'}
-        </button>
-      </form>
+        </form>
+      )}
 
       <p className="mt-8 border-t border-black/10 pt-6 text-center text-sm text-[#444444]">
         Already have an account?{' '}
@@ -446,13 +918,13 @@ export const SignUpPage: React.FC = () => {
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setStatusMessage(null);
     if (!validateEmail(email)) {
       setError('Please enter a valid email address.');
       return;
@@ -462,19 +934,22 @@ export const ForgotPasswordPage: React.FC = () => {
       const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        credentials: 'include',
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
-      const data = (await res.json()) as {
-        message?: string;
-        previewResetCode?: string | null;
-        error?: string;
-      };
+      const data = (await res.json()) as OtpRequestResponse;
       if (!res.ok) {
         setError(data.error || 'Could not process reset request.');
         return;
       }
-      setStatusMessage(data.message || 'Verification code sent.');
-      if (data.previewResetCode) setPreviewCode(data.previewResetCode);
+      if (data.status === 'preview') {
+        setError(data.message || 'Live email delivery is not configured yet.');
+        return;
+      }
+      setStatusMessage(
+        data.message ||
+          'If an account matches this email, a 6-digit verification code has been sent.',
+      );
     } catch {
       setError('Network error.');
     } finally {
@@ -488,26 +963,26 @@ export const ForgotPasswordPage: React.FC = () => {
       <p className="text-xs font-medium tracking-wider uppercase text-[#444444]">Account Recovery</p>
       <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Forgot Password</h1>
       <p className="mt-2 text-sm text-[#444444]">
-        Enter your registered email address to receive a password reset verification code.
+        Enter your registered email address to receive a 6-digit password reset OTP.
       </p>
 
       {error && (
-        <div className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">{error}</div>
+        <div role="alert" className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+          {error}
+        </div>
       )}
 
       {statusMessage && (
-        <div className="mt-5 border border-black/15 bg-[#F5F5F5] p-4 text-xs text-[#111111] space-y-2">
+        <div className="mt-5 space-y-2 border border-black/15 bg-[#F5F5F5] p-4 text-xs leading-relaxed text-[#111111]">
           <p>{statusMessage}</p>
-          {previewCode && (
-            <p className="font-mono-num">
-              Sandbox Verification Code: <strong>{previewCode}</strong>
-            </p>
-          )}
+          <p className="text-[#555555]">
+            Check your inbox (and Spam or Promotions folder). The code expires in 10 minutes.
+          </p>
           <Link
-            to={`/reset-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(previewCode || '')}`}
+            to={`/reset-password?email=${encodeURIComponent(email.trim().toLowerCase())}`}
             className="inline-block font-semibold underline underline-offset-4"
           >
-            Proceed to Reset Password →
+            Enter 6-Digit OTP & Reset Password →
           </Link>
         </div>
       )}
@@ -529,9 +1004,9 @@ export const ForgotPasswordPage: React.FC = () => {
         <button
           type="submit"
           disabled={loading}
-          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
         >
-          {loading ? 'Sending Code...' : 'Send Reset Code'}
+          {loading ? 'Sending OTP...' : 'Send 6-Digit Reset OTP'}
         </button>
       </form>
     </div>
@@ -544,7 +1019,7 @@ export const ResetPasswordPage: React.FC = () => {
   const { showToast } = useStore();
 
   const [email, setEmail] = useState(searchParams.get('email') || '');
-  const [code, setCode] = useState(searchParams.get('code') || '');
+  const [code, setCode] = useState(normalizeSixDigits(searchParams.get('code') || ''));
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -553,6 +1028,10 @@ export const ResetPasswordPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (code.length !== 6) {
+      setError('Please enter the 6-digit OTP code sent to your email.');
+      return;
+    }
     const pw = validatePasswordStrength(newPassword);
     if (!pw.valid) {
       setError(pw.message);
@@ -568,7 +1047,13 @@ export const ResetPasswordPage: React.FC = () => {
       const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code, newPassword, confirmPassword }),
+        credentials: 'include',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          code,
+          newPassword,
+          confirmPassword,
+        }),
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
@@ -591,7 +1076,9 @@ export const ResetPasswordPage: React.FC = () => {
       <h1 className="mt-1 font-editorial text-4xl text-[#111111]">Reset Password</h1>
 
       {error && (
-        <div className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">{error}</div>
+        <div role="alert" className="mt-5 border border-red-200 bg-red-50 p-3.5 text-xs text-red-900">
+          {error}
+        </div>
       )}
 
       <form onSubmit={handleSubmit} className="mt-7 space-y-4">
@@ -610,16 +1097,25 @@ export const ResetPasswordPage: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="rp-code" className="block text-xs font-medium text-[#444444]">
-            Verification Code
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="rp-code" className="block text-xs font-medium text-[#444444]">
+              6-Digit OTP Code
+            </label>
+            <Link to="/forgot-password" className="text-xs text-[#111111] underline underline-offset-4">
+              Request New OTP
+            </Link>
+          </div>
           <input
             id="rp-code"
             type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
             required
             value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-sm font-mono-num uppercase focus:border-[#111111] focus:outline-none"
+            onChange={(e) => setCode(normalizeSixDigits(e.target.value))}
+            placeholder="000000"
+            className="mt-1 w-full border border-black/20 px-4 py-2.5 text-center font-mono-num text-lg font-semibold tracking-[0.4em] focus:border-[#111111] focus:outline-none"
           />
         </div>
 
@@ -654,7 +1150,7 @@ export const ResetPasswordPage: React.FC = () => {
         <button
           type="submit"
           disabled={loading}
-          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333]"
+          className="h-12 w-full bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#333333] disabled:opacity-60"
         >
           {loading ? 'Updating Password...' : 'Update Password'}
         </button>

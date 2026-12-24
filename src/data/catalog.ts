@@ -1357,7 +1357,58 @@ export const SOLO_PRODUCT_IMAGES: Record<Gender, Partial<Record<ProductCategory,
   },
 };
 
-export function getSoloProductImage(gender: Gender, category: ProductCategory): string {
+export const SKU_PRODUCT_IMAGES: Record<string, string> = {
+  // Men's T-Shirts: alternate crisp optic white boxy tee with studio tee
+  'VLR-M-TSH-01': '/src/assets/images/prod_men_tshirt_alt_1798116382142.jpg',
+  'VLR-M-TSH-03': '/src/assets/images/prod_men_tshirt_alt_1798116382142.jpg',
+  'VLR-M-TSH-05': '/src/assets/images/prod_men_tshirt_alt_1798116382142.jpg',
+  // Men's Shirts: sand beige Belgian linen mandarin shirt
+  'VLR-M-SHT-02': '/src/assets/images/prod_men_shirt_alt_1798116379983.jpg',
+  'VLR-M-SHT-05': '/src/assets/images/prod_men_shirt_alt_1798116379983.jpg',
+  // Men's Jackets: matte obsidian black flight bomber
+  'VLR-M-JKT-02': '/src/assets/images/prod_men_jacket_alt_1798116378893.jpg',
+  'VLR-M-JKT-03': '/src/assets/images/prod_men_jacket_alt_1798116378893.jpg',
+  // Women's Dresses: warm travertine rib-knit column midi dress
+  'VLR-W-DRS-02': '/src/assets/images/prod_women_dress_alt_1798116381423.jpg',
+  'VLR-W-DRS-04': '/src/assets/images/prod_women_dress_alt_1798116381423.jpg',
+  // Women's Jackets: camel cashmere-blend tailored blazer
+  'VLR-W-JKT-02': '/src/assets/images/prod_women_jacket_alt_1798116382584.jpg',
+  'VLR-W-JKT-03': '/src/assets/images/prod_women_jacket_alt_1798116382584.jpg',
+  // Women's Handbags: warm taupe nappa crescent shoulder bag
+  'VLR-W-BAG-03': '/src/assets/images/prod_women_bag_alt_1798116381497.jpg',
+  'VLR-W-BAG-04': '/src/assets/images/prod_women_bag_alt_1798116381497.jpg',
+  // Women's Tops: crisp optic white cropped poplin boxy shirt
+  'VLR-W-TOP-02': '/src/assets/images/prod_women_top_alt_1798116660584.jpg',
+  'VLR-W-TOP-04': '/src/assets/images/prod_women_top_alt_1798116660584.jpg',
+  // Men's Jeans: washed charcoal tapered denim
+  'VLR-M-JNS-02': '/src/assets/images/prod_men_jeans_alt_1798116660146.jpg',
+  // Men's Trousers: travertine brushed cotton chinos
+  'VLR-M-TRS-02': '/src/assets/images/prod_men_trousers_alt_1798116659358.jpg',
+  // Men's Hoodies: travertine heavyweight zip hoodie
+  'VLR-M-HDY-02': '/src/assets/images/prod_men_hoodie_alt_1798116661606.jpg',
+  // Women's Trousers: fluid satin palazzo pants
+  'VLR-W-TRS-02': '/src/assets/images/prod_women_trousers_alt_1798116660397.jpg',
+  // Men's Sneakers: optic white court leather + stone suede runner sneakers
+  'VLR-M-SNK-02': '/src/assets/images/prod_men_leather_sneaker_alt_1798117032915.jpg',
+  'VLR-M-SNK-03': '/src/assets/images/prod_sneakers_alt_1798116661169.jpg',
+  // Men's Hoodies: pebble grey merino-cashmere knit hoodie
+  'VLR-M-HDY-03': '/src/assets/images/prod_men_knit_alt_1798117032554.jpg',
+  // Women's Jeans: ecru straight-cut + charcoal flare denim
+  'VLR-W-JNS-02': '/src/assets/images/prod_women_jeans_alt_1798117030839.jpg',
+  'VLR-W-JNS-03': '/src/assets/images/prod_women_jeans_alt2_1798117031945.jpg',
+  // Women's Skirts: pleated charcoal wool + obsidian column back-slit maxi skirt
+  'VLR-W-SKT-02': '/src/assets/images/prod_women_skirt_alt_1798117031276.jpg',
+  'VLR-W-SKT-03': '/src/assets/images/prod_women_skirt_alt2_1798117031898.jpg',
+};
+
+export function getSoloProductImage(
+  gender: Gender,
+  category: ProductCategory,
+  sku?: string,
+): string {
+  if (sku && SKU_PRODUCT_IMAGES[sku]) {
+    return SKU_PRODUCT_IMAGES[sku];
+  }
   return (
     SOLO_PRODUCT_IMAGES[gender]?.[category] ||
     (gender === 'men'
@@ -1392,7 +1443,7 @@ export const INITIAL_PRODUCTS: Product[] = allSpecs.map((spec, index) => {
     colors: spec.colors,
     images: [
       {
-        url: getSoloProductImage(spec.gender, spec.category),
+        url: getSoloProductImage(spec.gender, spec.category, spec.sku),
         focalPosition: '50% 25%',
         zoomScale: 1,
         label: 'Studio View',

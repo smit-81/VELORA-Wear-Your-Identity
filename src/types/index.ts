@@ -169,7 +169,7 @@ export interface EmailLogEntry {
   subject: string;
   previewText: string;
   bodyText: string;
-  type: 'welcome';
+  type: 'welcome' | 'signin' | 'order_confirmation' | 'otp';
   status: EmailDeliveryStatus;
   provider: EmailProvider;
   statusMessage: string;

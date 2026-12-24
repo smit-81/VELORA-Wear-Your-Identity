@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -113,6 +114,8 @@ interface FirebaseContextValue {
   deleteCloudAddress: (uid: string, addressId: string) => Promise<void>;
   saveCloudOrder: (uid: string, order: Order) => Promise<void>;
   loadCloudOrders: (uid: string) => Promise<Order[]>;
+  loadAllCloudOrders: () => Promise<Order[]>;
+  updateCloudOrderStatus: (ownerId: string, orderId: string, status: OrderStatus) => Promise<void>;
   subscribeNewsletterCloud: (uid: string, email: string) => Promise<void>;
   submitContactCloud: (
     uid: string,
@@ -568,6 +571,59 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  const mapFirestoreOrderDoc = useCallback(
+    (docId: string, data: Record<string, unknown>, fallbackOwnerId = ''): Order => {
+      const toIso = (val: unknown): string => {
+        if (
+          val &&
+          typeof val === 'object' &&
+          'toDate' in val &&
+          typeof (val as { toDate: () => Date }).toDate === 'function'
+        ) {
+          return (val as { toDate: () => Date }).toDate().toISOString();
+        }
+        if (typeof val === 'string') return val;
+        return new Date().toISOString();
+      };
+      const rawAddr = (data.shippingAddress ?? {}) as Record<string, unknown>;
+      return {
+        id: docId,
+        orderNumber: String(data.orderNumber ?? docId),
+        userId: String(data.ownerId ?? fallbackOwnerId),
+        customerName: String(data.customerName ?? ''),
+        customerEmail: String(data.customerEmail ?? ''),
+        customerPhone: String(data.customerPhone ?? ''),
+        shippingAddress: {
+          fullName: String(rawAddr.fullName ?? ''),
+          phone: String(rawAddr.phone ?? ''),
+          line1: String(rawAddr.line1 ?? ''),
+          line2: rawAddr.line2 ? String(rawAddr.line2) : undefined,
+          city: String(rawAddr.city ?? ''),
+          state: String(rawAddr.state ?? ''),
+          postalCode: String(rawAddr.postalCode ?? ''),
+          country: String(rawAddr.country ?? 'India'),
+        },
+        deliveryMethod: (data.deliveryMethod as DeliveryMethod) || 'standard',
+        paymentMethod: (data.paymentMethod as PaymentMethod) || 'razorpay',
+        paymentStatus: (data.paymentStatus as Order['paymentStatus']) || 'Paid',
+        paymentReference: String(data.paymentReference ?? ''),
+        promoCode: data.promoCode ? String(data.promoCode) : null,
+        subtotalInr: Number(data.subtotalInr ?? 0),
+        discountInr: Number(data.discountInr ?? 0),
+        shippingInr: Number(data.shippingInr ?? 0),
+        gstIncludedInr: Number(data.gstIncludedInr ?? 0),
+        totalInr: Number(data.totalInr ?? 0),
+        status: (data.status as OrderStatus) || 'Confirmed',
+        estimatedDelivery: String(data.estimatedDelivery ?? ''),
+        trackingCode: String(data.trackingCode ?? ''),
+        items: Array.isArray(data.items) ? (data.items as Order['items']) : [],
+        createdAt: toIso(data.createdAt),
+        updatedAt: toIso(data.updatedAt),
+      };
+    },
+    [],
+  );
+
   const loadCloudOrders = useCallback(async (uid: string): Promise<Order[]> => {
     const safeUid = sanitizeDocId(uid);
     const path = `users/${safeUid}/orders`;
@@ -575,50 +631,24 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const snap = await getDocs(
         query(collection(db, 'users', safeUid, 'orders'), where('ownerId', '==', safeUid), limit(50)),
       );
+      const orders: Order[] = snap.docs.map((d) =>
+        mapFirestoreOrderDoc(d.id, d.data() as Record<string, unknown>, safeUid),
+      );
+      return orders.sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }, [mapFirestoreOrderDoc]);
+
+  const loadAllCloudOrders = useCallback(async (): Promise<Order[]> => {
+    const path = 'orders (collectionGroup)';
+    try {
+      const snap = await getDocs(query(collectionGroup(db, 'orders'), limit(200)));
       const orders: Order[] = snap.docs.map((d) => {
-        const data = d.data();
-        const toIso = (val: unknown): string => {
-          if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
-            return (val as { toDate: () => Date }).toDate().toISOString();
-          }
-          if (typeof val === 'string') return val;
-          return new Date().toISOString();
-        };
-        const rawAddr = (data.shippingAddress ?? {}) as Record<string, unknown>;
-        return {
-          id: d.id,
-          orderNumber: String(data.orderNumber ?? d.id),
-          userId: String(data.ownerId ?? safeUid),
-          customerName: String(data.customerName ?? ''),
-          customerEmail: String(data.customerEmail ?? ''),
-          customerPhone: String(data.customerPhone ?? ''),
-          shippingAddress: {
-            fullName: String(rawAddr.fullName ?? ''),
-            phone: String(rawAddr.phone ?? ''),
-            line1: String(rawAddr.line1 ?? ''),
-            line2: rawAddr.line2 ? String(rawAddr.line2) : undefined,
-            city: String(rawAddr.city ?? ''),
-            state: String(rawAddr.state ?? ''),
-            postalCode: String(rawAddr.postalCode ?? ''),
-            country: String(rawAddr.country ?? 'India'),
-          },
-          deliveryMethod: (data.deliveryMethod as DeliveryMethod) || 'standard',
-          paymentMethod: (data.paymentMethod as PaymentMethod) || 'razorpay',
-          paymentStatus: (data.paymentStatus as Order['paymentStatus']) || 'Paid',
-          paymentReference: String(data.paymentReference ?? ''),
-          promoCode: data.promoCode ? String(data.promoCode) : null,
-          subtotalInr: Number(data.subtotalInr ?? 0),
-          discountInr: Number(data.discountInr ?? 0),
-          shippingInr: Number(data.shippingInr ?? 0),
-          gstIncludedInr: Number(data.gstIncludedInr ?? 0),
-          totalInr: Number(data.totalInr ?? 0),
-          status: (data.status as OrderStatus) || 'Confirmed',
-          estimatedDelivery: String(data.estimatedDelivery ?? ''),
-          trackingCode: String(data.trackingCode ?? ''),
-          items: Array.isArray(data.items) ? (data.items as Order['items']) : [],
-          createdAt: toIso(data.createdAt),
-          updatedAt: toIso(data.updatedAt),
-        };
+        const parentUid = d.ref.parent.parent?.id ?? '';
+        return mapFirestoreOrderDoc(d.id, d.data() as Record<string, unknown>, parentUid);
       });
       return orders.sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -626,7 +656,24 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, path);
     }
-  }, []);
+  }, [mapFirestoreOrderDoc]);
+
+  const updateCloudOrderStatus = useCallback(
+    async (ownerId: string, orderId: string, status: OrderStatus): Promise<void> => {
+      const safeOwnerId = sanitizeDocId(ownerId);
+      const safeOrderId = sanitizeDocId(orderId);
+      const path = `users/${safeOwnerId}/orders/${safeOrderId}`;
+      try {
+        await updateDoc(doc(db, 'users', safeOwnerId, 'orders', safeOrderId), {
+          status,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    [],
+  );
 
   const toIsoTimestamp = (val: unknown): string => {
     if (
@@ -943,6 +990,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       deleteCloudAddress,
       saveCloudOrder,
       loadCloudOrders,
+      loadAllCloudOrders,
+      updateCloudOrderStatus,
       subscribeNewsletterCloud,
       submitContactCloud,
       submitReviewCloud,
@@ -968,6 +1017,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       deleteCloudAddress,
       saveCloudOrder,
       loadCloudOrders,
+      loadAllCloudOrders,
+      updateCloudOrderStatus,
       subscribeNewsletterCloud,
       submitContactCloud,
       submitReviewCloud,

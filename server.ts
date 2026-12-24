@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -11,7 +12,22 @@ import {
   verifyPassword,
   type StoredUser,
 } from './src/server/store.ts';
-import { dispatchWelcomeEmail, getEmailProviderStatus } from './src/server/email.ts';
+import {
+  DEFAULT_SMTP_USER,
+  dispatchOrderConfirmationEmail,
+  dispatchOtpEmail,
+  dispatchSignInEmail,
+  dispatchWelcomeEmail,
+  getAdminSmtpDiagnostics,
+  getEmailProviderStatus,
+  normalizeSmtpUser,
+} from './src/server/email.ts';
+import {
+  OTP_TTL_MS,
+  normalizeOtpCode,
+  otpManager,
+  type OtpPurpose,
+} from './src/server/otp.ts';
 import { getSoloProductImage } from './src/data/catalog.ts';
 import type { CartItem, DeliveryMethod, Order, PaymentMethod, Product } from './src/types/index.ts';
 import {
@@ -72,6 +88,72 @@ function verifyToken(token: string): TokenPayload | null {
   } catch {
     return null;
   }
+}
+
+interface EmailTicketPayload {
+  email: string;
+  typ: 'signup_verified';
+  exp: number;
+}
+
+function signEmailVerifiedToken(email: string): string {
+  const payload: EmailTicketPayload = {
+    email: email.trim().toLowerCase(),
+    typ: 'signup_verified',
+    exp: Date.now() + 15 * 60 * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyEmailVerifiedToken(token: string, expectedEmail: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return false;
+
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length) return false;
+  if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return false;
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, 'base64url').toString('utf8'),
+    ) as EmailTicketPayload;
+    return (
+      parsed.typ === 'signup_verified' &&
+      typeof parsed.exp === 'number' &&
+      Date.now() <= parsed.exp &&
+      parsed.email === expectedEmail.trim().toLowerCase()
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isOtpPurpose(value: unknown): value is OtpPurpose {
+  return value === 'signup' || value === 'signin' || value === 'reset';
+}
+
+function deriveNameFromEmail(email: string): string {
+  const prefix = email.split('@')[0] || '';
+  const cleaned = prefix
+    .replace(/[._+\-]+/g, ' ')
+    .replace(/\d+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  if (!cleaned) return 'VÉLORA Client';
+  return cleaned
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
 }
 
 function parseCookies(cookieHeader?: string): Record<string, string> {
@@ -186,7 +268,12 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
     return;
   }
   const payload = verifyToken(token);
-  if (!payload || payload.role !== 'admin') {
+  if (!payload) {
+    clearSessionCookie(res, req, 'velora_admin_session');
+    res.status(401).json({ error: 'Admin session expired. Please sign in again.' });
+    return;
+  }
+  if (payload.role !== 'admin') {
     res.status(403).json({ error: 'Admin access denied' });
     return;
   }
@@ -283,8 +370,195 @@ async function startServer() {
   });
 
   // ===================== AUTHENTICATION =====================
+  app.post('/api/auth/otp/request', async (req, res) => {
+    if (!verifyMutationOrigin(req)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const { email, purpose, fullName } = req.body ?? {};
+    const cleanEmail = String(email ?? '').trim().toLowerCase();
+
+    if (!validateEmail(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!isOtpPurpose(purpose)) {
+      res.status(400).json({ error: 'Invalid OTP verification purpose.' });
+      return;
+    }
+
+    const store = getStore();
+    const existingUser = store.users.find((u) => u.email === cleanEmail);
+
+    if (purpose === 'signup' && existingUser) {
+      res.status(409).json({
+        error: 'An account with this email already exists. Please sign in instead.',
+      });
+      return;
+    }
+
+    // Avoid revealing whether an email exists on password reset requests
+    if (purpose === 'reset' && !existingUser) {
+      res.json({
+        message: 'If an account matches this email, a 6-digit verification code has been sent.',
+        status: 'sent',
+        cooldownSeconds: 30,
+        expiresInSeconds: Math.round(OTP_TTL_MS / 1000),
+      });
+      return;
+    }
+
+    const challenge = otpManager.createChallenge(purpose, cleanEmail);
+    if (!challenge.ok) {
+      res.status(429).json({
+        error: challenge.message,
+        reason: challenge.reason,
+        retryAfterSeconds: challenge.retryAfterSeconds,
+      });
+      return;
+    }
+
+    const recipientName =
+      existingUser?.fullName ||
+      String(fullName ?? '').trim().slice(0, 80) ||
+      deriveNameFromEmail(cleanEmail);
+
+    const { logEntry, result } = await dispatchOtpEmail({
+      userId: existingUser?.id,
+      fullName: recipientName,
+      email: cleanEmail,
+      code: challenge.code,
+      purpose,
+      expiresMinutes: Math.round(OTP_TTL_MS / 60_000),
+    });
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
+    saveStore();
+
+    if (result.status === 'failed') {
+      otpManager.clearChallenge(purpose, cleanEmail);
+      res.status(502).json({
+        error: result.message || 'Could not deliver the OTP email right now. Please try again.',
+      });
+      return;
+    }
+
+    const responseMessage =
+      result.status === 'preview'
+        ? 'No live email sender is configured yet. Please configure Gmail SMTP in Secrets to deliver OTP emails.'
+        : purpose === 'reset'
+          ? 'If an account matches this email, a 6-digit verification code has been sent.'
+          : `A 6-digit verification code has been sent to ${cleanEmail}.`;
+
+    res.json({
+      message: responseMessage,
+      status: result.status,
+      provider: result.provider,
+      cooldownSeconds: challenge.cooldownSeconds,
+      expiresInSeconds: Math.round(OTP_TTL_MS / 1000),
+    });
+  });
+
+  app.post('/api/auth/otp/verify', (req, res) => {
+    if (!verifyMutationOrigin(req)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const { email, code, purpose, rememberMe } = req.body ?? {};
+    const cleanEmail = String(email ?? '').trim().toLowerCase();
+
+    if (!validateEmail(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!isOtpPurpose(purpose)) {
+      res.status(400).json({ error: 'Invalid OTP verification purpose.' });
+      return;
+    }
+    if (purpose === 'reset') {
+      res.status(400).json({
+        error: 'Submit your 6-digit reset code together with your new password to complete recovery.',
+      });
+      return;
+    }
+
+    const cleanCode = normalizeOtpCode(code);
+    if (cleanCode.length !== 6) {
+      res.status(400).json({ error: 'Please enter the complete 6-digit verification code.' });
+      return;
+    }
+
+    const check = otpManager.verifyChallenge(purpose, cleanEmail, cleanCode);
+    if (!check.ok) {
+      res.status(400).json({
+        error: check.message,
+        reason: check.reason,
+        remainingAttempts: check.remainingAttempts,
+      });
+      return;
+    }
+
+    if (purpose === 'signup') {
+      res.json({
+        verified: true,
+        emailVerifiedToken: signEmailVerifiedToken(cleanEmail),
+      });
+      return;
+    }
+
+    const store = getStore();
+    let user = store.users.find((u) => u.email === cleanEmail);
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      user = {
+        id: `usr_${crypto.randomUUID().slice(0, 10)}`,
+        fullName: deriveNameFromEmail(cleanEmail),
+        email: cleanEmail,
+        phone: '',
+        role: 'customer',
+        passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
+        addresses: [],
+        cart: [],
+        wishlist: [],
+        createdAt: new Date().toISOString(),
+      };
+      store.users.push(user);
+      saveStore();
+    }
+
+    const maxAgeSec = rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
+    const token = signToken({
+      sub: user.id,
+      role: 'customer',
+      exp: Date.now() + maxAgeSec * 1000,
+    });
+    setSessionCookie(res, req, 'velora_session', token, maxAgeSec);
+
+    res.json({
+      verified: true,
+      isNewUser,
+      user: sanitizeUser(user),
+      token,
+      addresses: user.addresses,
+      cart: user.cart,
+      wishlist: user.wishlist,
+    });
+  });
+
   app.post('/api/auth/signup', async (req, res) => {
-    const { fullName, email, phone, password, confirmPassword, acceptTerms } = req.body ?? {};
+    const {
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+      acceptTerms,
+      emailVerifiedToken,
+    } = req.body ?? {};
     const cleanName = String(fullName ?? '').trim();
     const cleanEmail = String(email ?? '').trim().toLowerCase();
     const cleanPhone = String(phone ?? '').trim();
@@ -313,6 +587,12 @@ async function startServer() {
     }
     if (!acceptTerms) {
       res.status(400).json({ error: 'Please accept the Terms & Conditions to create an account.' });
+      return;
+    }
+    if (!verifyEmailVerifiedToken(String(emailVerifiedToken ?? ''), cleanEmail)) {
+      res.status(400).json({
+        error: 'Please verify your email address with the 6-digit OTP first.',
+      });
       return;
     }
 
@@ -365,7 +645,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/signin', (req, res) => {
+  app.post('/api/auth/signin', async (req, res) => {
     const { identifier, password, rememberMe } = req.body ?? {};
     const cleanId = String(identifier ?? '').trim().toLowerCase();
     const rawPassword = String(password ?? '');
@@ -396,6 +676,23 @@ async function startServer() {
     });
     setSessionCookie(res, req, 'velora_session', token, maxAgeSec);
 
+    try {
+      const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+      const { logEntry } = await dispatchSignInEmail({
+        userId: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        appUrl: process.env.APP_URL || origin,
+      });
+      store.emailLogs.unshift(logEntry);
+      if (store.emailLogs.length > 500) {
+        store.emailLogs = store.emailLogs.slice(0, 500);
+      }
+      saveStore();
+    } catch {
+      // Non-blocking email alert
+    }
+
     res.json({
       user: sanitizeUser(user),
       token,
@@ -403,6 +700,91 @@ async function startServer() {
       cart: user.cart,
       wishlist: user.wishlist,
     });
+  });
+
+  // Rate-limit Google sign-in alert emails per UID (1 per 60s)
+  const googleNotifyCooldown = new Map<string, number>();
+  let cachedFirebaseApiKey: string | null = null;
+  function getFirebaseApiKey(): string | null {
+    if (cachedFirebaseApiKey !== null) return cachedFirebaseApiKey;
+    try {
+      const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+      if (fs.existsSync(cfgPath)) {
+        const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
+        cachedFirebaseApiKey = typeof parsed.apiKey === 'string' ? parsed.apiKey : '';
+        return cachedFirebaseApiKey;
+      }
+    } catch {
+      // Ignore
+    }
+    return null;
+  }
+
+  app.post('/api/auth/google-signin-notify', async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '';
+    if (!idToken) {
+      res.status(401).json({ error: 'Missing Firebase ID token.' });
+      return;
+    }
+
+    const apiKey = getFirebaseApiKey();
+    if (!apiKey) {
+      res.status(500).json({ error: 'Firebase configuration unavailable.' });
+      return;
+    }
+
+    try {
+      const lookupRes = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        },
+      );
+      if (!lookupRes.ok) {
+        res.status(401).json({ error: 'Invalid Firebase ID token.' });
+        return;
+      }
+      const lookupData = (await lookupRes.json()) as {
+        users?: Array<{
+          localId?: string;
+          email?: string;
+          emailVerified?: boolean;
+          displayName?: string;
+        }>;
+      };
+      const verified = lookupData.users?.[0];
+      if (!verified?.localId || !verified.email || !verified.emailVerified) {
+        res.status(403).json({ error: 'Verified Google email required.' });
+        return;
+      }
+
+      const lastSent = googleNotifyCooldown.get(verified.localId) ?? 0;
+      if (Date.now() - lastSent < 60_000) {
+        res.json({ skipped: true, message: 'Sign-in email already sent recently.' });
+        return;
+      }
+      googleNotifyCooldown.set(verified.localId, Date.now());
+
+      const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+      const { logEntry, result } = await dispatchSignInEmail({
+        userId: verified.localId,
+        fullName: verified.displayName || verified.email.split('@')[0],
+        email: verified.email,
+        appUrl: process.env.APP_URL || origin,
+      });
+      const store = getStore();
+      store.emailLogs.unshift(logEntry);
+      if (store.emailLogs.length > 500) {
+        store.emailLogs = store.emailLogs.slice(0, 500);
+      }
+      saveStore();
+      res.json({ email: result });
+    } catch {
+      res.status(502).json({ error: 'Could not verify Google sign-in token.' });
+    }
   });
 
   app.post('/api/auth/signout', (req, res) => {
@@ -436,7 +818,11 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/forgot-password', (req, res) => {
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    if (!verifyMutationOrigin(req)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
     const cleanEmail = String(req.body?.email ?? '').trim().toLowerCase();
     if (!validateEmail(cleanEmail)) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -444,30 +830,72 @@ async function startServer() {
     }
     const store = getStore();
     const user = store.users.find((u) => u.email === cleanEmail);
-    let previewResetCode: string | null = null;
-    if (user) {
-      const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-      user.resetTokenHash = crypto.createHash('sha256').update(rawCode).digest('hex');
-      user.resetTokenExpiresAt = Date.now() + 30 * 60 * 1000;
-      saveStore();
-      if (!IS_PROD) {
-        previewResetCode = rawCode;
-      }
+    if (!user) {
+      res.json({
+        message: 'If an account matches this email, a 6-digit verification code has been sent.',
+        cooldownSeconds: 30,
+      });
+      return;
     }
+
+    const challenge = otpManager.createChallenge('reset', cleanEmail);
+    if (!challenge.ok) {
+      res.status(429).json({
+        error: challenge.message,
+        reason: challenge.reason,
+        retryAfterSeconds: challenge.retryAfterSeconds,
+      });
+      return;
+    }
+
+    user.resetTokenHash = null;
+    user.resetTokenExpiresAt = null;
+
+    const { logEntry, result } = await dispatchOtpEmail({
+      userId: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      code: challenge.code,
+      purpose: 'reset',
+      expiresMinutes: Math.round(OTP_TTL_MS / 60_000),
+    });
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
+    saveStore();
+
+    if (result.status === 'failed') {
+      otpManager.clearChallenge('reset', cleanEmail);
+      res.status(502).json({
+        error: result.message || 'Could not send password reset code right now. Please try again.',
+      });
+      return;
+    }
+
     res.json({
-      message: 'If an account matches this email, a password reset code has been dispatched.',
-      previewResetCode,
+      message:
+        result.status === 'preview'
+          ? 'No live email sender is configured yet. Please configure Gmail SMTP in Secrets to send reset codes.'
+          : 'If an account matches this email, a 6-digit verification code has been sent.',
+      status: result.status,
+      provider: result.provider,
+      cooldownSeconds: challenge.cooldownSeconds,
     });
   });
 
   app.post('/api/auth/reset-password', (req, res) => {
+    if (!verifyMutationOrigin(req)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
     const { email, code, newPassword, confirmPassword } = req.body ?? {};
     const cleanEmail = String(email ?? '').trim().toLowerCase();
-    const cleanCode = String(code ?? '').trim().toUpperCase();
+    const rawCode = String(code ?? '').trim();
     const rawPw = String(newPassword ?? '');
 
-    if (!validateEmail(cleanEmail) || !cleanCode) {
-      res.status(400).json({ error: 'Email and reset verification code are required.' });
+    if (!validateEmail(cleanEmail) || !rawCode) {
+      res.status(400).json({ error: 'Email and 6-digit OTP verification code are required.' });
       return;
     }
     const pwCheck = validatePasswordStrength(rawPw);
@@ -482,15 +910,29 @@ async function startServer() {
 
     const store = getStore();
     const user = store.users.find((u) => u.email === cleanEmail);
-    const codeHash = crypto.createHash('sha256').update(cleanCode).digest('hex');
-    if (
-      !user ||
-      !user.resetTokenHash ||
-      !user.resetTokenExpiresAt ||
-      Date.now() > user.resetTokenExpiresAt ||
-      user.resetTokenHash !== codeHash
-    ) {
-      res.status(400).json({ error: 'Invalid or expired reset verification code.' });
+    const otpCheck = otpManager.verifyChallenge('reset', cleanEmail, rawCode);
+
+    let verifiedLegacy = false;
+    if (!otpCheck.ok && otpCheck.reason === 'missing' && user?.resetTokenHash && user.resetTokenExpiresAt) {
+      if (Date.now() <= user.resetTokenExpiresAt) {
+        const expectedBuf = Buffer.from(user.resetTokenHash, 'hex');
+        const actualBuf = Buffer.from(
+          crypto.createHash('sha256').update(rawCode.toUpperCase()).digest('hex'),
+          'hex',
+        );
+        if (
+          expectedBuf.length === actualBuf.length &&
+          crypto.timingSafeEqual(expectedBuf, actualBuf)
+        ) {
+          verifiedLegacy = true;
+        }
+      }
+    }
+
+    if (!user || (!otpCheck.ok && !verifiedLegacy)) {
+      res.status(400).json({
+        error: !otpCheck.ok ? otpCheck.message : 'Invalid or expired reset verification code.',
+      });
       return;
     }
 
@@ -679,7 +1121,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/orders', optionalUser, (req: AuthedRequest, res) => {
+  app.post('/api/orders', optionalUser, async (req: AuthedRequest, res) => {
     const {
       customerName,
       customerEmail,
@@ -826,8 +1268,29 @@ async function startServer() {
     if (req.user) {
       req.user.cart = [];
     }
+
+    let orderEmail: { status: string; provider: string; message: string } | null = null;
+    try {
+      const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+      const { logEntry, result } = await dispatchOrderConfirmationEmail({
+        order: newOrder,
+        appUrl: process.env.APP_URL || origin,
+      });
+      orderEmail = result;
+      store.emailLogs.unshift(logEntry);
+      if (store.emailLogs.length > 500) {
+        store.emailLogs = store.emailLogs.slice(0, 500);
+      }
+    } catch {
+      orderEmail = {
+        status: 'failed',
+        provider: 'none',
+        message: 'Could not dispatch order confirmation email.',
+      };
+    }
+
     saveStore();
-    res.status(201).json({ order: newOrder });
+    res.status(201).json({ order: newOrder, orderEmail });
   });
 
   app.get('/api/orders', requireUser, (req: AuthedRequest, res) => {
@@ -914,6 +1377,9 @@ async function startServer() {
     const token = extractToken(req, 'velora_admin_session');
     const payload = token ? verifyToken(token) : null;
     const isAuthenticated = Boolean(payload && payload.role === 'admin');
+    if (!isAuthenticated && req.headers.cookie?.includes('velora_admin_session=')) {
+      clearSessionCookie(res, req, 'velora_admin_session');
+    }
 
     res.json({
       claimed,
@@ -982,10 +1448,37 @@ async function startServer() {
   app.get('/api/admin/emails', requireAdmin, (_req, res) => {
     const store = getStore();
     const providerStatus = getEmailProviderStatus();
+    const smtpDiagnostics = getAdminSmtpDiagnostics();
     res.json({
       providerStatus,
+      smtpDiagnostics,
       emails: store.emailLogs.slice(0, 100),
     });
+  });
+
+  app.post('/api/admin/emails/test', requireAdmin, async (req, res) => {
+    const rawTarget = normalizeSmtpUser(
+      String(req.body?.toEmail || process.env.SMTP_USER || DEFAULT_SMTP_USER),
+      DEFAULT_SMTP_USER,
+    );
+    if (!validateEmail(rawTarget)) {
+      res.status(400).json({ error: 'Please enter a valid recipient email address.' });
+      return;
+    }
+    const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+    const { logEntry, result } = await dispatchSignInEmail({
+      userId: 'admin_test',
+      fullName: 'VÉLORA Admin Test',
+      email: rawTarget,
+      appUrl: process.env.APP_URL || origin,
+    });
+    const store = getStore();
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
+    saveStore();
+    res.json({ result, logEntry, providerStatus: getEmailProviderStatus() });
   });
 
   app.get('/api/admin/dashboard', requireAdmin, (_req, res) => {
@@ -1134,6 +1627,104 @@ async function startServer() {
     order.updatedAt = new Date().toISOString();
     saveStore();
     res.json({ order });
+  });
+
+  app.post('/api/admin/orders/:id/resend-email', requireAdmin, async (req, res) => {
+    const store = getStore();
+    let order = store.orders.find(
+      (o) => o.id === req.params.id || o.orderNumber.toUpperCase() === req.params.id.toUpperCase(),
+    );
+
+    if (!order && req.body?.order && typeof req.body.order === 'object') {
+      const candidate = req.body.order as Partial<Order>;
+      const customerEmail = String(candidate.customerEmail ?? '').trim().toLowerCase();
+      const orderNumber = String(candidate.orderNumber ?? req.params.id).trim().slice(0, 40);
+      const rawItems = Array.isArray(candidate.items) ? candidate.items.slice(0, 40) : [];
+      if (!validateEmail(customerEmail) || !orderNumber || rawItems.length === 0) {
+        res.status(400).json({ error: 'Invalid cloud order payload for email resend.' });
+        return;
+      }
+      const allowedStatuses: Order['status'][] = [
+        'Confirmed',
+        'Packed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled',
+      ];
+      const allowedDelivery: DeliveryMethod[] = ['standard', 'express', 'sameday'];
+      const allowedPayments: PaymentMethod[] = ['razorpay', 'upi', 'card', 'cod'];
+      const addr = (candidate.shippingAddress ?? {}) as Partial<Order['shippingAddress']>;
+      order = {
+        id: String(candidate.id ?? req.params.id).trim().slice(0, 128),
+        orderNumber,
+        userId: candidate.userId ? String(candidate.userId).slice(0, 128) : null,
+        customerName: String(candidate.customerName ?? 'Valued Client').trim().slice(0, 100),
+        customerEmail,
+        customerPhone: String(candidate.customerPhone ?? '').trim().slice(0, 32),
+        shippingAddress: {
+          fullName: String(addr.fullName ?? candidate.customerName ?? '').trim().slice(0, 100),
+          phone: String(addr.phone ?? candidate.customerPhone ?? '').trim().slice(0, 32),
+          line1: String(addr.line1 ?? '').trim().slice(0, 160),
+          line2: addr.line2 ? String(addr.line2).trim().slice(0, 160) : undefined,
+          city: String(addr.city ?? '').trim().slice(0, 80),
+          state: String(addr.state ?? '').trim().slice(0, 80),
+          postalCode: String(addr.postalCode ?? '').trim().slice(0, 16),
+          country: String(addr.country ?? 'India').trim().slice(0, 64),
+        },
+        deliveryMethod: allowedDelivery.includes(candidate.deliveryMethod as DeliveryMethod)
+          ? (candidate.deliveryMethod as DeliveryMethod)
+          : 'standard',
+        paymentMethod: allowedPayments.includes(candidate.paymentMethod as PaymentMethod)
+          ? (candidate.paymentMethod as PaymentMethod)
+          : 'razorpay',
+        paymentStatus:
+          candidate.paymentStatus === 'Pending COD' || candidate.paymentStatus === 'Failed'
+            ? candidate.paymentStatus
+            : 'Paid',
+        paymentReference: String(candidate.paymentReference ?? '').trim().slice(0, 120),
+        promoCode: candidate.promoCode ? String(candidate.promoCode).trim().slice(0, 40) : null,
+        subtotalInr: Math.max(0, Number(candidate.subtotalInr ?? 0)),
+        discountInr: Math.max(0, Number(candidate.discountInr ?? 0)),
+        shippingInr: Math.max(0, Number(candidate.shippingInr ?? 0)),
+        gstIncludedInr: Math.max(0, Number(candidate.gstIncludedInr ?? 0)),
+        totalInr: Math.max(0, Number(candidate.totalInr ?? 0)),
+        status: allowedStatuses.includes(candidate.status as Order['status'])
+          ? (candidate.status as Order['status'])
+          : 'Confirmed',
+        estimatedDelivery: String(candidate.estimatedDelivery ?? '').trim().slice(0, 80),
+        trackingCode: String(candidate.trackingCode ?? '').trim().slice(0, 64),
+        items: rawItems.map((item) => ({
+          productId: String(item.productId ?? '').slice(0, 128),
+          slug: String(item.slug ?? '').slice(0, 160),
+          name: String(item.name ?? 'VÉLORA Piece').slice(0, 160),
+          size: String(item.size ?? 'M').slice(0, 32),
+          color: String(item.color ?? 'Black').slice(0, 48),
+          quantity: Math.max(1, Math.min(20, Number(item.quantity ?? 1))),
+          unitPriceInr: Math.max(0, Number(item.unitPriceInr ?? 0)),
+          imageUrl: String(item.imageUrl ?? '').slice(0, 500),
+          focalPosition: String(item.focalPosition ?? 'center').slice(0, 40),
+        })),
+        createdAt: String(candidate.createdAt ?? new Date().toISOString()),
+        updatedAt: String(candidate.updatedAt ?? new Date().toISOString()),
+      };
+    }
+
+    if (!order) {
+      res.status(404).json({ error: 'Order not found' });
+      return;
+    }
+    const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+    const { logEntry, result } = await dispatchOrderConfirmationEmail({
+      order,
+      appUrl: process.env.APP_URL || origin,
+    });
+    store.emailLogs.unshift(logEntry);
+    if (store.emailLogs.length > 500) {
+      store.emailLogs = store.emailLogs.slice(0, 500);
+    }
+    saveStore();
+    res.json({ result, logEntry });
   });
 
   // ===================== VITE DEV / STATIC SERVE =====================
